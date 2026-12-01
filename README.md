@@ -5,7 +5,7 @@
 
 현재 후보: **B6P**(접는 평행사변형 hard) · **B6F**(2마디 손가락 hard) — 실물 시도 후 단순화한 영상 과제용 쉬운 버전 2종 (핀·빨대 구멍 0, 실은 축마다 한 가닥). 전개도 `patterns/B6P/`, `patterns/B6F/` (전량판). 기준 설계 B5N, 보관 B5E(레버). 팔 결합은 [`docs/ARM-HANDOFF.md`](docs/ARM-HANDOFF.md).
 
-실로 구동하는 전체 팔의 [R4 × B5N 시연·제작 자료](arm/R4-B5N/README.md)도 볼 수 있다.
+팔을 제작할 때는 [R5-F1 A3 재단도·3D 조립 영상·배선표](arm/R5-F1/README.md)를 사용한다. 이전 설계는 [R4 × B5N 시연·제작 자료](arm/R4-B5N/README.md)에서 볼 수 있다.
 
 ## 바로 보기 (빌드 결과, 브라우저로 열기)
 | 파일 | 내용 |
