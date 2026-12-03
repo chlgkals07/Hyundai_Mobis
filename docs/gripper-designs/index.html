@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>그리퍼 시안 A·B·C</title>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 시안마다 높은 스크롤 트랙 안에 고정(sticky) 무대. 왼쪽 3D 라이트박스, 오른쪽 단계 목록. 아래에 특장점. */
+:root {
+  --bg: #f3f4f6; --fg: #15161a; --muted: #5d626b; --line: #d9dce1; --card: #ffffff;
+  --tendon: #c0392b; --ink: #15161a; --ink-fg: #ffffff;
+  --stage: #e7e9ec; --stage-fg: #15161a;
+  --f-body: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121316; --fg: #eceef1; --muted: #a3a8b1; --line: #2c2f35; --card: #1a1c20;
+  --tendon: #ff7a6b; --ink: #eceef1; --ink-fg: #121316; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121316; --fg: #eceef1; --muted: #a3a8b1; --line: #2c2f35; --card: #1a1c20;
+  --tendon: #ff7a6b; --ink: #eceef1; --ink-fg: #121316; color-scheme: dark }
+/* 3D 무대는 사진 촬영 라이트박스라 두 테마 모두 밝게 둔다 (검정 부품이 보이도록). */
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.25; }
+.mono { font-family: var(--f-mono); letter-spacing: .04em; }
+
+header.intro { padding-block: 56px 28px; }
+.eyebrow { font-family: var(--f-mono); font-size: 13px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
+header.intro h1 { font-size: clamp(30px, 5vw, 52px); font-weight: 700; margin-top: 8px; }
+header.intro p { max-width: 62ch; color: var(--muted); margin: 14px 0 0; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tabs button { font: inherit; text-align: left; display: grid; gap: 2px; padding: 12px 16px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--fg); cursor: pointer; min-width: 0; }
+.tabs button .k { font-family: var(--f-mono); font-size: 13px; color: var(--muted); }
+.tabs button b { font-size: 18px; }
+.tabs button[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--ink-fg); }
+.tabs button[aria-selected="true"] .k { color: inherit; opacity: .75; }
+.tabs button:focus-visible { outline: 3px solid var(--tendon); outline-offset: 2px; }
+.design-head { padding-block: 22px 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.design-head .tag { font-family: var(--f-mono); font-size: 14px; background: var(--ink); color: var(--ink-fg); border-radius: 6px; padding: 2px 10px; }
+.design-head h2 { font-size: clamp(26px, 3.6vw, 40px); }
+.design-head .en { font-family: var(--f-mono); color: var(--muted); font-size: 15px; }
+.design-head p { flex-basis: 100%; max-width: 70ch; color: var(--muted); margin: 6px 0 0; }
+.viewer { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.stage { position: relative; height: min(66vh, 620px); min-height: 340px; border-radius: 18px; background: radial-gradient(120% 90% at 50% 20%, #f7f8f9 0%, var(--stage) 60%, #d9dce0 100%); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stage.dragging { cursor: grabbing; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage .hud { position: absolute; left: 16px; top: 14px; display: flex; gap: 14px; color: var(--stage-fg); font-family: var(--f-mono); font-size: 12.5px; pointer-events: none; }
+.stage .drag { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(21,22,26,.82); color: #fff; font-size: 13.5px; pointer-events: none; transition: opacity .4s; white-space: nowrap; }
+.stage .drag.gone { opacity: 0; }
+.views { position: absolute; right: 12px; top: 10px; display: flex; gap: 4px; }
+.views button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(21,22,26,.25); background: rgba(255,255,255,.88); color: #15161a; cursor: pointer; }
+.views button[aria-pressed="true"] { background: #15161a; color: #fff; border-color: #15161a; }
+.views button:focus-visible { outline: 3px solid #c0392b; outline-offset: 1px; }
+.review { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 18px 20px; }
+.review h3 { font-size: 18px; }
+.review .verdict { margin: 6px 0 12px; color: var(--muted); font-size: 14.5px; }
+.review ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.review li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; font-size: 14.5px; }
+.review li .st { font-family: var(--f-mono); font-size: 12.5px; border-radius: 6px; padding: 2px 6px; text-align: center; align-self: start; }
+.review li .st.no { background: var(--tendon); color: #fff; }
+.review li .st.ok { background: var(--ink); color: var(--ink-fg); }
+.review li .st.warn { background: #c9a227; color: #15161a; }
+.review .fix { margin-top: 12px; font-size: 14.5px; }
+.scrub { margin-top: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; align-items: center; }
+.play { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--fg); cursor: pointer; white-space: nowrap; }
+.play:focus-visible, input[type="range"]:focus-visible { outline: 3px solid var(--tendon); outline-offset: 2px; }
+input[type="range"] { width: 100%; accent-color: var(--ink); margin: 0; }
+.ticks { grid-column: 2; display: grid; grid-template-columns: 12fr 24fr 20fr 24fr 20fr; font-size: 12.5px; color: var(--muted); }
+.ticks button { font: inherit; text-align: left; background: none; border: 0; border-left: 1px solid var(--line); padding: 2px 6px; color: inherit; cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticks button.on { color: var(--fg); font-weight: 700; border-left-color: var(--tendon); }
+ol.steps li { cursor: pointer; }
+.vers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.vers .lbl { font-family: var(--f-mono); font-size: 13px; color: var(--muted); margin-right: 4px; }
+.vers button { font: inherit; font-size: 14.5px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.vers button small { font-size: 12px; color: var(--muted); margin-left: 6px; }
+.vers button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--ink-fg); }
+.vers button[aria-pressed="true"] small { color: inherit; opacity: .75; }
+.vers button:focus-visible { outline: 3px solid var(--tendon); outline-offset: 2px; }
+.change { flex-basis: 100%; max-width: 80ch; margin-top: 10px; padding: 12px 16px; border-left: 3px solid var(--tendon); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14.5px; }
+.change b { display: block; font-size: 13px; font-family: var(--f-mono); color: var(--tendon); margin-bottom: 4px; }
+.change ul { margin: 4px 0 0; padding-left: 20px; }
+.panel { min-width: 0; }
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14.5px; padding: 8px 14px; border: 0; background: transparent; color: var(--fg); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--ink-fg); }
+.seg button:focus-visible { outline: 3px solid var(--tendon); outline-offset: -3px; }
+ol.steps { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 4px; }
+ol.steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px 12px; padding: 10px 12px; border-radius: 10px; color: var(--muted); transition: background .2s, color .2s; }
+ol.steps li .n { font-family: var(--f-mono); font-size: 13px; padding-top: 2px; }
+ol.steps li b { font-size: 16.5px; color: inherit; }
+ol.steps li .d { grid-column: 2; font-size: 14.5px; display: none; }
+ol.steps li.on { background: var(--card); color: var(--fg); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); }
+ol.steps li.on .n { color: var(--tendon); }
+ol.steps li.on .d { display: block; }
+.hint { margin-top: 14px; font-size: 13.5px; color: var(--muted); }
+
+.feats { padding-block: 26px 56px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.feat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.feat .k { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); }
+.feat h3 { font-size: 18px; margin-top: 6px; }
+.feat p { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); }
+.drive { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.drive > div { border-top: 2px solid var(--ink); padding-top: 10px; font-size: 14.5px; min-width: 0; }
+.drive b { display: block; font-size: 15.5px; }
+.drive .warn { border-top-color: var(--tendon); }
+.drive .warn b { color: var(--tendon); }
+
+section.compare { border-top: 1px solid var(--line); padding-block: 44px 64px; }
+section.compare h2 { font-size: clamp(24px, 3vw, 34px); margin-bottom: 18px; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-weight: 500; }
+tbody th { font-weight: 500; color: var(--muted); white-space: nowrap; }
+.note { margin-top: 16px; color: var(--muted); font-size: 13.5px; max-width: 80ch; }
+
+@media (max-width: 900px) {
+  .viewer { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .stage { height: 52vh; }
+  .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drive { grid-template-columns: minmax(0, 1fr); }
+  .tabs button b { font-size: 16px; }
+}
+@media (max-width: 520px) { .feats { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { ol.steps li, .stage .drag { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="intro wrap">
+  <div class="eyebrow">MOBIS Robotics Challenge · 본선 그리퍼 구상</div>
+  <h1>숨어 있다가 잡는 그리퍼 시안</h1>
+  <p>세 시안 모두 물체를 보고 잡을 축을 고르는 손입니다. 검정 마디와 흰 손끝, 마디마다 복원 스프링, 빨간 실(텐던) 하나로 마디를 차례로 말아요. 시안과 버전을 고른 뒤 3D 화면을 좌우로 끌면 그리퍼가 내려가서 숨겨 둔 부분을 꺼내고, 물체를 쥐고, 들어 올립니다.</p>
+</header>
+
+<main class="wrap" id="viewer">
+  <div class="tabs" role="tablist" aria-label="시안 고르기"></div>
+  <div class="vers" id="vers" role="group" aria-label="버전 고르기"></div>
+  <div class="design-head" id="head"></div>
+  <div class="viewer">
+    <div>
+      <div class="stage" id="stage" aria-label="3D 동작 화면. 좌우로 끌어 동작을 진행합니다."><canvas></canvas>
+        <div class="hud"><span class="ph mono">01 대기</span><span class="mono pct">0%</span></div>
+        <div class="views" role="group" aria-label="보는 방향"><button type="button" id="view-iso" aria-pressed="true">비스듬히</button><button type="button" id="view-bottom" aria-pressed="false">아래에서</button><button type="button" id="view-xray" aria-pressed="false">투시</button></div>
+        <div class="drag">← 좌우로 끌어서 동작 보기 →</div></div>
+      <div class="scrub">
+        <button type="button" class="play" id="play" aria-pressed="false">▶ 재생</button>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="동작 진행">
+        <div class="ticks" id="ticks"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="집을 물체" id="seg"></div>
+      <ol class="steps" id="steps"></ol>
+      <div class="hint">화면을 끌거나 아래 막대를 움직이면 단계가 진행됩니다. 단계 이름을 누르면 그 장면으로 갑니다.</div>
+    </div>
+  </div>
+  <div class="feats" id="feats"></div>
+</main>
+
+<section class="compare" id="compare"><div class="wrap">
+  <h2>시안 비교 (각 시안의 최신 버전)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>A 숨는 집게 · ver5</th><th>B 숨는 손가락 · ver1</th><th>C 축 전환 · ver1</th></tr></thead>
+    <tbody>
+      <tr><th>평소 모습</th><td>Fin Ray 손끝 손가락 4개 + 집는 손가락 2개 (6지)</td><td>앞·뒤 2지 집게손</td><td>손가락 4개, 앞·뒤로 마주 봄</td></tr>
+      <tr><th>숨겨 둔 것</th><td>하우징 옆 바깥으로 접혀 올라간 집는 손가락 2개</td><td>위로 접힌 좌·우 손가락 4개</td><td>밑동 회전 (x축·y축·사방)</td></tr>
+      <tr><th>서보 2개</th><td>Fin Ray 4지 굽힘 · 집는 2지 펼침→집기 (실 1가닥 루프)</td><td>집는 2지 · 감싸는 4지 펼침→말기</td><td>손가락 굽힘 · 밑동 회전</td></tr>
+      <tr><th>가장 강한 물체</th><td>바닥의 작고 얇은 물체, 손끝으로 집는 깨지는 물체</td><td>크거나 무른 물체</td><td>긴 물체, 둥근 물체</td></tr>
+      <tr><th>풀어야 할 점</th><td>접힌 손가락이 손목 쪽 공간을 차지, 한 관절로 집어 면이 평행하지 않음</td><td>밑동 150° 범위의 실 경로</td><td>회전부의 실 꼬임, 정밀 집기 약함</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">구상 단계의 개략 형상입니다. 치수와 힘은 아직 계산으로 검증하지 않았고, 손가락이 감싸는 자세는 물체에 닿을 때까지 안쪽 마디부터 차례로 굽히는 방식으로, Fin Ray가 휘는 모양은 닿은 면을 물체 표면으로 밀어내고 끝을 안쪽으로 감는 방식으로 근사했습니다.</p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+"use strict";
+// ---------------- 시안 데이터 ----------------
+const DATA = [
+  { id: "A", anchor: "a", name: "숨는 집게", en: "Hidden Pinch",
+    lead: "평소에는 스프링 3마디 손가락 4개로 감싸 쥐는 손. 작고 얇은 물체를 만나면 손바닥 속 평행 집게가 내려와 집는다.",
+    phase3: "집게 꺼내기",
+    scen: [
+      { key: "pinch", label: "건전지 (작은 물체)", steps: ["손가락 4개를 편 채 대기. 집게는 손바닥 속에 숨어 있다.", "건전지 위로 내려간다.", "서보 H가 실을 당기면 약한 스프링 쪽 캐리지가 먼저 내려와, 집게가 손가락보다 아래로 나온다.", "끝까지 내려온 뒤 같은 실이 집게를 닫는다.", "집게로 쥔 채 들어 올린다. 손가락은 편 그대로다."] },
+      { key: "wrap", label: "달걀 (깨지는 물체)", steps: ["손가락 4개를 편 채 대기.", "달걀 위로 내려간다.", "집게는 숨은 채 그대로 둔다. 이 물체에는 감싸기만 쓴다.", "서보 S가 실을 당기면 마디가 안쪽부터 차례로 말려 달걀 모양대로 감싼다.", "감싼 채 들어 올린다. 실을 놓으면 스프링이 손가락을 편다."] } ],
+    feats: [["필요할 때만 꺼내는 집게", "평소엔 손바닥 속에 숨어 감싸기를 방해하지 않고, 손가락보다 아래로 내려와 바닥의 작은 물체도 집는다."], ["서보 1개로 내림 → 집기", "두 스프링의 세기 차이로 순서를 정해, 모터를 늘리지 않고 내려오기와 닫기를 차례로 한다."], ["모양을 따라가는 3마디 손가락", "실 1가닥을 당기면 마디가 차례로 말려 물체 모양대로 감싸고, 놓으면 스프링이 편다."], ["사람 손 + 산업용 집게", "겉으로는 사람 손처럼 감싸고, 정밀함이 필요할 때만 평행 집게의 정확도를 꺼내 쓴다."]],
+    drive: [["서보 S → 손가락 4개", "실 1가닥과 균형막대로 좌·우 힘을 나눈다."], ["서보 H → 숨는 집게", "약한 스프링 쪽 캐리지가 먼저 내려오고, 끝까지 내려온 뒤 집게가 닫힌다."]],
+    warn: "집게가 내려올 행정(약 80 mm)만큼 하우징이 높아지고, 순서를 정하는 두 스프링 세기를 맞춰야 한다." },
+  { id: "B", anchor: "b", name: "숨는 손가락", en: "Hidden Wrap",
+    lead: "평소에는 앞·뒤 손가락 2개로 집는 날렵한 2지 손. 크거나 무른 물체를 만나면 위로 접혀 있던 좌·우 손가락 4개가 펼쳐져 6개가 함께 감싼다.",
+    phase3: "손가락 펼치기",
+    scen: [
+      { key: "wrap", label: "공 (크고 무른 물체)", steps: ["앞·뒤 2지로 대기. 좌·우 손가락 4개는 위로 접혀 있다.", "공 위로 내려간다.", "서보 S가 실을 당기면 접혀 있던 손가락 4개가 먼저 아래로 펼쳐진다. 밑동 스프링이 약해서 이 동작이 먼저 일어난다.", "같은 실을 계속 당기면 손가락 6개가 모두 말려 공을 감싼다.", "여섯 손가락으로 받친 채 들어 올린다."] },
+      { key: "pinch", label: "건전지 (작은 물체)", steps: ["앞·뒤 2지로 대기. 좌·우 손가락 4개는 위로 접혀 있다.", "건전지 위로 내려간다.", "감싸는 손가락은 접힌 채 그대로 둔다. 작은 물체에는 2지만 쓴다.", "서보 H가 실을 당기면 앞·뒤 손가락이 엄지·검지처럼 마주 보며 집는다.", "집은 채 들어 올린다."] } ],
+    feats: [["작업 공간을 덜 차지하는 2지", "감싸는 손가락이 위로 비켜 있어 좁은 틈이나 물체가 붙어 있는 곳에도 손을 넣어 집는다."], ["필요할 때 6지로", "큰 공이나 스펀지처럼 크거나 무른 물체는 손가락 6개가 사방에서 감싸 넓은 면으로 받친다."], ["손가락 모듈 하나로 통일", "6개 모두 같은 3마디 모듈이라 출력·조립·교체가 쉽고 여분 관리가 간단하다."], ["엄지·검지 같은 대향 2지", "마주 보는 두 손가락이 사람의 집기 동작과 같아 핸드형 구조로 잘 읽힌다."]],
+    drive: [["서보 H → 집는 손가락 2개", "앞·뒤로 마주 보며 엄지·검지처럼 집는다."], ["서보 S → 감싸는 손가락 4개", "실을 당기면 먼저 펼쳐지고, 이어서 마디가 말려 감싼다."]],
+    warn: "밑동 관절이 약 150° 접혔다 펴져야 해서, 그 범위에서 실이 꺾이지 않게 경로를 잡아야 한다." },
+  { id: "C", anchor: "c", name: "축 전환", en: "Rotating Base",
+    lead: "손가락 4개의 밑동이 함께 돌아, 마주 보는 축을 x축·y축·사방 중에서 고른다. 손가락 수는 가장 적고 잡는 자세는 가장 다양한 손.",
+    phase3: "밑동 돌리기",
+    scen: [
+      { key: "xwrap", label: "누운 병 (긴 물체)", steps: ["손가락 4개가 앞·뒤(y축)로 마주 본 기본 자세.", "병 위로 내려간다.", "서보 R이 링 기어를 돌려 밑동 4개를 함께 90° 돌린다. 이제 좌·우(x축)로 마주 본다.", "서보 S가 실을 당겨 병을 길이 방향에 수직으로 감싼다.", "감싼 채 들어 올린다. 팔 손목은 돌리지 않았다."] },
+      { key: "radial", label: "공 (둥근 물체)", steps: ["손가락 4개가 앞·뒤로 마주 본 기본 자세.", "공 위로 내려간다.", "밑동을 45° 돌려 손가락이 네 대각선 방향을 향하게 한다.", "네 손가락이 사방에서 고르게 감싼다.", "감싼 채 들어 올린다."] } ],
+    feats: [["물체 방향에 맞춰 축 선택", "누운 병처럼 긴 물체는 길이 방향에 수직으로 쥐도록 축을 돌린다. 팔 손목을 돌리지 않아도 된다."], ["사방 감싸기", "밑동을 대각선으로 돌리면 공이나 과일 같은 둥근 물체를 네 방향에서 고르게 감싼다."], ["가장 적은 손가락", "손가락 4개로 여러 자세를 만들어 부품 수와 무게가 가장 적다."], ["검증된 로봇 손 원리", "연구용 로봇 손(Barrett Hand 등)의 '밑동 회전 + 따라 말리는 손가락' 원리를 서보 2개로 단순화했다."]],
+    drive: [["서보 S → 손가락 4개 굽힘", "실 1가닥과 균형막대로 네 손가락 힘을 나눈다."], ["서보 R → 밑동 회전", "링 기어가 밑동 4개를 함께 0° · 45° · 90°로 돌린다."]],
+    warn: "회전하는 밑동을 실이 지나가 꼬이지 않게 중심 근처로 빼야 하고, 정밀 평행 집기는 A·B보다 약하다." },
+];
+// ---------------- 버전 ----------------
+// 규칙: 새 아이디어 = 시안 D, E …, 기존 시안 개선 = 같은 시안의 verN. 이전 버전은 지우지 않는다.
+const A2 = Object.assign({}, DATA[0], {
+  v: 2, build: "A2", date: "2026-12-01", sub: "Fin Ray 2마디 손가락",
+  lead: "평소에는 'Fin Ray 2마디 손가락' 4개로 감싸 쥐는 손. 밑마디는 관절로 굽고, 끝마디는 Fin Ray라 닿은 면이 물체 모양대로 휘며 끝이 안쪽으로 감겨 든다. 작고 얇은 물체를 만나면 손바닥 속 평행 집게가 내려와 집는다.",
+  change: ["손가락을 '스프링 3마디'에서 '관절 밑동 + Fin Ray 끝마디' 2마디로 바꿨다.",
+           "Fin Ray 효과(눌린 쪽으로 끝이 휘어 물체를 가둠), 힘이 저절로 제한되는 성질, 위치 오차 흡수를 살렸다. 이 효과는 길이가 길어야 나오므로 Fin Ray를 약 66 mm 한 덩어리로 두었다.",
+           "손가락 하나의 관절·스프링·실이 3개에서 1개로 줄어, 마디가 걸려 멈추는(jam) 위험과 고장 날 곳이 줄었다.",
+           "레포의 B5N soft 손가락(날개 관절 + Fin Ray)과 같은 원리라, 기존 Fin Ray 시뮬과 SymPy 조건으로 검증할 수 있다."],
+  scen: [
+    { key: "pinch", label: "건전지 (작은 물체)", steps: DATA[0].scen[0].steps },
+    { key: "wrap", label: "달걀 (깨지는 물체)", steps: ["Fin Ray 손가락 4개를 편 채 대기.", "달걀 위로 내려간다.", "집게는 숨은 채 그대로 둔다. 이 물체에는 감싸기만 쓴다.", "서보 S가 실을 당기면 밑동 관절이 돌아 Fin Ray가 달걀에 닿고, 닿은 면이 휘면서 끝이 안쪽으로 감겨 든다.", "넓은 면으로 감싼 채 들어 올린다. 실을 놓으면 스프링이 밑동을 편다."] } ],
+  feats: [DATA[0].feats[0], DATA[0].feats[1],
+    ["Fin Ray 끝마디", "닿은 면이 물체 모양대로 휘고 끝이 안쪽으로 감겨, 넓은 면으로 눌러 압력이 낮고 물체가 빠지지 않는다. 구조 강성이 힘을 제한해 깨지는 물체에 안전하다."],
+    ["관절은 하나, 고장 날 곳은 적게", "손가락마다 관절·스프링·실이 하나뿐이라 조립과 정비가 쉽고, 마디가 차례로 말리다 걸리는 문제가 없다."]],
+  drive: [["서보 S → Fin Ray 손가락 4개", "실 1가닥과 균형막대로 좌·우 힘을 나눈다. 밑동만 돌리면 감싸기는 Fin Ray가 알아서 한다."], DATA[0].drive[1]],
+  warn: "Fin Ray 길이(약 66 mm)와 TPU 강성을 시편으로 맞춰야 하고, 밑동이 너무 돌면 Fin Ray가 과하게 휘므로 서보 전류로 힘을 제한해야 한다. 집게 행정만큼 하우징이 높아지는 점은 ver1과 같다.",
+});
+const DESIGNS = DATA.map((d) => ({ id: d.id, anchor: d.anchor, versions: [Object.assign({ v: 1, build: d.id + "1", date: "2026-12-01", sub: "스프링 3마디 손가락", change: null }, d)] }));
+DESIGNS[0].versions.push(A2);
+const A3 = Object.assign({}, A2, {
+  v: 3, build: "A3", sub: "Fin Ray 손끝 3마디 손가락",
+  lead: "평소에는 'Fin Ray 손끝' 3마디 손가락 4개로 감싸 쥐는 손. 밑마디와 가운데마디는 관절로 사람 손가락처럼 말리고, 끝마디는 Fin Ray라 손끝이 물체 모양대로 휘며 감겨 든다. 작고 얇은 물체를 만나면 손바닥 속 평행 집게가 내려와 집는다.",
+  change: ["손가락을 다시 3마디로: 밑마디(32 mm)·가운데마디(18 mm)는 관절과 스프링, 끝마디는 Fin Ray 손끝(50 mm)으로 바꿨다. 가운데마디를 짧게 해 검정 마디보다 Fin Ray가 먼저 물체에 닿게 했다. 사람 손가락처럼 크게 말리면서 닿는 곳은 Fin Ray가 받는다.",
+           "손끝으로 집기를 추가했다. 감자칩처럼 얇고 깨지는 물체를 Fin Ray 손끝으로 집어, 닿은 면이 휘며 압력을 넓게 나누고 끝이 감겨 미끄러지지 않는다.",
+           "Fin Ray 손끝 등 쪽에 얇은 손톱을 달아 바닥에 놓인 물체를 떠낸다. 손끝이 눌리면 휘어서 팔 높이 오차도 받아 준다.",
+           "손끝을 끼워 바꾸는 카트리지로 만들어, 물체에 맞는 강성(무른 손끝·단단한 손끝)으로 갈아 끼울 수 있게 한다.",
+           "대신 ver2보다 Fin Ray가 짧아(66 → 50 mm) 손가락 하나가 감싸는 범위는 줄고, 관절이 1개에서 2개로 늘었다."],
+  scen: [
+    { key: "chip", label: "감자칩 (손끝 집기)", steps: ["손가락 4개를 편 채 대기. 집게는 손바닥 속에 숨어 있다.", "감자칩 위로 내려간다.", "집게는 숨은 채 그대로 둔다. 얇고 깨지는 물체는 손끝으로 집는다.", "서보 S가 실을 당기면 밑마디는 조금만, 가운데마디는 더 굽어 손끝이 칩 가장자리에 닿고, Fin Ray 손끝이 휘며 칩을 감싼다.", "손끝으로 감싼 채 들어 올린다. 누르는 힘이 넓게 퍼져 칩이 깨지지 않는다."] },
+    { key: "wrap", label: "달걀 (감싸기)", steps: ["손가락 4개를 편 채 대기.", "달걀 위로 내려간다.", "집게는 숨은 채 그대로 둔다.", "서보 S가 실을 당기면 밑마디, 가운데마디 순서로 말리고, Fin Ray 손끝이 달걀 아래쪽을 감싸 받친다.", "감싼 채 들어 올린다. 실을 놓으면 스프링이 손가락을 편다."] },
+    { key: "pinch", label: "건전지 (집게)", steps: DATA[0].scen[0].steps } ],
+  feats: [["사람 손가락 + Fin Ray 손끝", "관절 2개로 사람 손가락처럼 크게 말리고, 물체에 닿는 손끝은 Fin Ray라 모양대로 휘어 감싼다."],
+    ["손끝으로 얇고 깨지는 것까지", "감자칩처럼 얇은 물체도 손끝 Fin Ray가 넓은 면으로 눌러 압력이 낮고, 끝이 감겨 빠지지 않는다."],
+    ["손톱 + 높이 오차 흡수", "손끝 등의 얇은 손톱으로 바닥 물체를 떠내고, 손끝이 눌리며 휘어 팔이 조금 더 내려와도 부딪히지 않는다."],
+    ["갈아 끼우는 손끝", "Fin Ray 손끝을 카트리지로 만들어 무른 물체용·단단한 물체용 강성으로 바꿔 끼운다. 닳아도 손끝만 교체한다."]],
+  drive: [["서보 S → 손가락 4개", "실 1가닥과 균형막대로 좌·우 힘을 나눈다. 밑마디 스프링을 약하게 해 밑마디가 먼저 굽는다."], DATA[0].drive[1]],
+  warn: "손끝 Fin Ray가 짧아 감기는 정도가 ver2보다 작으므로 리브 기울기·TPU 경도를 시편으로 맞춰야 하고, 관절이 2개라 두 스프링의 세기 비율을 정해야 한다. 집게 행정만큼 하우징이 높아지는 점은 같다.",
+});
+A3.review = {
+  title: "물리적으로 가능한가 · 숨는 집게 검토 (3D 모델 치수 기준)",
+  verdict: "원리는 가능하지만, 지금 그린 치수로는 집게가 들어갈 자리와 내려올 거리가 맞지 않는다. 집게를 숨기는 방식을 바꿔야 한다.",
+  items: [
+    [false, "높이 부족: 집게는 하우징 안(손바닥 12 mm + 하우징 44 mm = 56 mm)에 숨어 있다가 82 mm 내려온다. 1단 직선 가이드로 82 mm를 움직이려면 가이드 봉이 약 107 mm(행정 82 + 물림 25) 필요해 하우징보다 길다."],
+    [false, "서보 자리 부족: 집게 모듈이 하우징 가운데 폭 26 × 길이 66 × 높이 54 mm를 차지해 양옆에 약 17 mm만 남는다. 계산된 토크(7~10 kgf·cm)를 내는 표준 서보(두께 약 20 mm)는 들어가지 않는다."],
+    [false, "실은 당기기만 한다: 위에 있는 서보가 실로 캐리지를 '아래로' 보내려면 손바닥 쪽 도르래로 방향을 바꾸거나 랙·피니언 같은 미는 구동이 필요하다."],
+    [true, "간섭 없음: 내려온 집게(x ±12 mm)와 손가락 밑동(x ±40 mm)은 떨어져 있어, 집기 모드에서 서로 부딪히지 않는다."],
+    [true, "서보 1개 순차 동작: 약한 스프링 쪽이 먼저 움직이는 순차 구동은 원리상 가능하다. 놓을 때도 집게가 먼저 열리고 그다음 올라가 순서가 맞다."],
+  ],
+  fix: "직선으로 내려오는 대신, 레포에서 검증한 평행 링크 집게(B5N)를 손바닥 밑 홈에 납작하게 접어 숨겼다가 실 하나로 90° 내려 펼치고 이어서 집는 방식이면 높이·서보 자리·밀기 문제가 함께 풀린다 (ver4 후보).",
+};
+DESIGNS[0].versions.push(A3);
+const A4 = Object.assign({}, A3, {
+  v: 4, build: "A4", sub: "접혀 숨는 집게 팔",
+  lead: "평소에는 Fin Ray 손끝 3마디 손가락 4개로 감싸 쥐는 손. 집게 팔은 손바닥 밑에 납작하게 접혀 숨어 있다가, 작은 물체를 만나면 60° 내려와 벌린 뒤 스프링 힘으로 집는다.",
+  phase3: "집게 팔 펼치기",
+  change: ["집게를 숨기는 방식을 바꿨다. ver3은 하우징 속 집게가 82 mm 직선으로 내려와 높이·서보 자리·밀기 문제가 있었다.",
+           "이제 집게 팔이 손바닥 앞쪽 경첩에 달려 손바닥 밑에 납작하게 접혀 있다(두께 약 15 mm). 실로 경첩 드럼을 감으면 팔이 60° 내려와 집게 끝이 손바닥 가운데 아래에 온다.",
+           "같은 실을 더 당기면 집게가 벌어지고, 조금 풀면 스프링이 집게를 닫는다(빨래집게 방식). 집는 힘은 스프링이 정하고 전원이 끊겨도 쥔 채 유지된다.",
+           "경첩이 x축으로 돌기 때문에 집게 판은 x축을 보도록 바꿨다. 그래야 팔이 접히고 펴지는 동안 판이 늘 수직으로 서 있다. 그래서 건전지는 앞뒤(y축)로 놓고 집는다.",
+           "처음 제안한 '평행 링크를 수평으로 접기'는 링크가 한 줄로 겹쳐 평행사변형이 무너져(레포 조건 H7) 쓰지 않았다."],
+  scen: [
+    { key: "pinch", label: "건전지 (집게 팔)", steps: ["손가락 4개를 편 채 대기. 집게 팔은 손바닥 밑에 납작하게 접혀 있다.", "건전지 위로 내려간다.", "서보 H가 경첩 드럼에 실을 감으면 집게 팔이 60° 내려오고, 더 감으면 집게가 벌어진다.", "실을 조금 풀면 스프링이 집게를 닫아 건전지를 집는다.", "집은 채 들어 올린다. 전원이 끊겨도 스프링이 계속 쥐고 있다."] },
+    A3.scen[0], A3.scen[1] ],
+  feats: [["손바닥 밑에 접혀 숨는 집게", "평소엔 두께 약 15 mm로 손바닥 밑에 붙어 있어 감싸기를 방해하지 않고, 필요할 때만 내려와 손끝보다 아래에서 집는다."],
+    ["실 하나로 펼침 → 벌림, 스프링으로 집기", "같은 실을 감는 양으로 펼치기와 벌리기를 차례로 하고, 집는 힘은 스프링이 내서 전원이 없어도 놓치지 않는다."],
+    A3.feats[0], A3.feats[1]],
+  drive: [A3.drive[0], ["서보 H → 집게 팔", "경첩 드럼에 실을 감아 팔을 펼치고(약한 복원 스프링), 더 감아 집게를 벌린다(강한 집게 스프링). 풀면 반대 순서로 닫히고 접힌다."]],
+  warn: "집는 힘이 집게 스프링으로 정해져 물체마다 바꾸기 어렵고, 팔이 60° 기울어 내려오므로 바닥 물체에 비스듬히 접근한다. 손끝 Fin Ray 강성과 두 관절 스프링 비율은 ver3과 같이 맞춰야 한다.",
+  review: {
+    title: "물리적으로 가능한가 · ver4 검토 (3D 모델 치수 기준)",
+    verdict: "ver3의 세 가지 문제는 풀렸다. 대신 집는 힘을 스프링에 맡기는 대가가 있다.",
+    items: [
+      [true, "높이: 긴 직선 가이드가 없다. 접힌 팔은 손바닥 밑 약 15 mm 두께로 붙어 있고, 팔(56 mm)과 집게 판(26 mm)을 합친 82 mm가 손바닥 안(경첩 y −38 → 끝 y +44, 손바닥 반폭 46)에 들어간다."],
+      [true, "서보 자리: 집게가 하우징 밖으로 나와 하우징(안쪽 약 60 × 66 × 42 mm)에 표준 서보 2개(각 약 40 × 20 × 38 mm)를 나란히 넣을 수 있다."],
+      [true, "당기기만으로 동작: 팔 펼치기는 경첩 드럼에 실을 감아서, 집게 벌리기는 레버를 당겨서 한다. 닫기와 접기는 스프링이 한다."],
+      [true, "간섭: 집게 팔(x ±8 mm, 벌렸을 때 판 x ±19 mm)은 손가락 밑동(x ±32 mm 이상) 사이를 지나간다. 펼친 팔 끝은 바닥 위 약 3 mm, 쉬는 손가락 끝은 약 6 mm."],
+      ["warn", "집는 힘이 스프링으로 고정된다. 물체마다 힘을 바꾸려면 스프링을 갈거나, 실 장력으로 스프링 힘을 일부 덜어 주는 방식이 필요하다."],
+      ["warn", "집게 판이 x축을 향해 손가락(x축)과 같은 축으로 닫힌다. 손가락은 편 채로 두므로 부딪히지 않지만, 처음의 '직교 2축' 구성과는 달라졌다."],
+    ],
+    fix: "다음 확인: 집게 스프링 세기(건전지 하한 0.85 N, 칩 한계 5 N 사이), 경첩 드럼 반지름과 두 스프링 비율, 60° 멈춤 위치를 SymPy로 계산하고 시편으로 확인한다.",
+  },
+});
+DESIGNS[0].versions.push(A4);
+const A5 = Object.assign({}, A4, {
+  v: 5, build: "A5", sub: "6지: Fin Ray 4 + 접히는 집는 손가락 2",
+  lead: "손가락 6개짜리 손. 좌·우(x축)의 Fin Ray 손끝 손가락 4개는 늘 아래를 향해 감싸고, 앞·뒤(y축)의 집는 손가락 2개는 평소 바깥 위로 접혀 하우징 옆에 숨어 있다가 작은 물체나 큰 물체를 만나면 내려와 함께 잡는다.",
+  phase3: "집는 손가락 펼치기",
+  change: ["ver4의 손바닥 밑 집게 팔 하나를, 손바닥 앞·뒤 가장자리 경첩에 달린 '집는 손가락' 2개로 바꿨다. 이제 손가락이 6개다.",
+           "집는 손가락은 평소 바깥 위로 접혀 하우징 옆에 붙어 있어 손바닥 밑과 Fin Ray 손가락 사이를 비워 둔다.",
+           "집는 손가락은 y축, Fin Ray 손가락은 x축으로 닫혀 처음 컨셉인 직교 2축이 다시 살아났다.",
+           "실 1가닥 루프로 앞·뒤 경첩 드럼을 함께 감아, 접힘 → 펼침 → 집기가 한 번의 연속 회전이다. 루프라 두 손가락 힘이 저절로 같아지고, 집는 힘은 서보가 실 장력으로 조절한다(ver4는 스프링 고정).",
+           "달걀처럼 큰 물체는 집는 손가락 2개도 내려와 6개가 함께 감싸고, 감자칩은 Fin Ray 4개 손끝으로만 집는다."],
+  scen: [
+    { key: "pinch", label: "건전지 (집는 2지)", steps: ["Fin Ray 손가락 4개는 편 채, 집는 손가락 2개는 바깥 위로 접힌 채 대기.", "건전지 위로 내려간다.", "서보 H가 실 루프로 앞·뒤 경첩 드럼을 감으면 접혀 있던 집는 손가락 2개가 바깥에서 아래로 내려온다.", "같은 실을 계속 감으면 두 손가락이 앞·뒤에서 마주 보며 흰 고무 패드로 건전지를 집는다.", "집은 채 들어 올린다. 실을 풀면 복원 스프링이 손가락을 다시 바깥으로 접는다."] },
+    { key: "wrap", label: "달걀 (6지 감싸기)", steps: ["Fin Ray 손가락 4개는 편 채, 집는 손가락 2개는 접힌 채 대기.", "달걀 위로 내려간다.", "집는 손가락 2개를 내려 앞·뒤를 막는다.", "Fin Ray 4개는 좌·우에서, 집는 2개는 앞·뒤에서 감싸 손가락 6개가 사방을 받친다.", "여섯 손가락으로 감싼 채 들어 올린다."] },
+    { key: "chip", label: "감자칩 (Fin Ray 손끝)", steps: ["Fin Ray 손가락 4개는 편 채, 집는 손가락 2개는 접힌 채 대기.", "감자칩 위로 내려간다.", "집는 손가락은 접힌 채 그대로 둔다. 얇고 깨지는 물체는 Fin Ray 손끝으로 집는다.", "Fin Ray 손끝이 칩 가장자리를 누르며 휘어 감싼다.", "손끝으로 감싼 채 들어 올린다."] } ],
+  feats: [["6지, 직교 2축", "앞·뒤 집는 손가락 2개(y축)와 좌·우 Fin Ray 손가락 4개(x축)가 서로 직교해, 한 축만 쓰거나 6개를 모두 써서 사방을 감싼다."],
+    ["바깥으로 접혀 숨는 집는 손가락", "평소엔 하우징 옆에 접혀 있어 손바닥 밑을 비워 두고, 필요할 때만 내려와 집는다."],
+    ["실 하나로 접힘 → 펼침 → 집기", "앞·뒤 드럼을 잇는 실 1가닥 루프라 두 손가락이 같은 힘으로 닫히고, 집는 힘을 서보로 조절한다."],
+    A3.feats[0]],
+  drive: [A3.drive[0], ["서보 H → 집는 손가락 2개", "실 1가닥 루프로 앞·뒤 경첩 드럼을 함께 감는다. 펼치기와 집기가 같은 회전이라 순서 장치가 없고, 놓으면 복원 스프링이 바깥으로 접는다."]],
+  warn: "접힌 집는 손가락이 하우징 옆으로 솟아 팔 손목 쪽 공간을 차지하므로 장착부와 간섭을 봐야 한다. 한 관절로 돌아 집기 때문에 물체 크기에 따라 패드가 닿는 각도가 바뀐다(굽힌 손끝과 고무 패드로 보완).",
+  review: {
+    title: "물리적으로 가능한가 · ver5 검토 (3D 모델 치수 기준)",
+    verdict: "ver3의 높이·서보·밀기 문제는 없고, ver4의 스프링 고정 힘 문제도 풀렸다. 대신 접힌 손가락이 차지하는 바깥 공간과 평행하지 않은 집기를 확인해야 한다.",
+    items: [
+      [true, "높이·서보 자리: 하우징 안에 집게가 없어 표준 서보 2개를 넣을 수 있고, 긴 직선 가이드도 없다."],
+      [true, "당기기만으로 동작: 실 루프가 경첩 드럼을 감아 펼치고 집는다. 접기는 복원 스프링이 한다. 회전 범위 약 170°라 드럼 반지름 8 mm면 실 이동은 약 24 mm(추정)."],
+      [true, "간섭: 집는 손가락(x ±11 mm)과 Fin Ray 손가락 밑동(x ±31 mm 이상)이 떨어져 있어, 6개가 함께 닫혀도 서로 부딪히지 않는다."],
+      [true, "6지·직교 2축: 집는 손가락은 y축, Fin Ray 손가락은 x축으로 닫혀 역할이 겹치지 않는다."],
+      ["warn", "접힌 공간: 접힌 집는 손가락이 손바닥 가장자리에서 바깥으로 약 15 mm 나오고, 끝이 손목 플랜지 높이(손바닥 위 약 65 mm)까지 올라온다. 팔 손목과 간섭을 확인해야 하고, 필요하면 접는 각을 줄이거나 손가락을 짧게 한다."],
+      ["warn", "평행하지 않은 집기: 한 관절 회전이라 물체 크기에 따라 패드 각도가 바뀐다. 굽힌 손끝(25°)과 고무 패드로 보완하지만, 정밀 평행 집기는 ver4보다 약하다."],
+    ],
+    fix: "다음 확인: 경첩 드럼 반지름과 실 장력(건전지 하한 0.85 N, 칩 한계 5 N), 복원 스프링 세기, 접힌 손가락과 팔 장착부 간섭을 계산하고 시편으로 확인한다.",
+  },
+});
+DESIGNS[0].versions.push(A5);
+const PHASES = [[0, 0.12], [0.12, 0.36], [0.36, 0.56], [0.56, 0.8], [0.8, 1]];
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+// ---------------- 3D 공통 ----------------
+const PH = [34, 30, 24], TIP_R = 10, FW = 18, FT = 13;
+const deg = Math.PI / 180;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (p, i) => ease((p - PHASES[i][0]) / (PHASES[i][1] - PHASES[i][0]));
+const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+
+const MAT = {
+  black: new THREE.MeshStandardMaterial({ color: 0x1c1d21, metalness: 0.2, roughness: 0.5 }),
+  blackMatte: new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.05, roughness: 0.75 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.5 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xc4c9d0, metalness: 0.55, roughness: 0.3 }),
+  tendon: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.6 }),
+  battery: new THREE.MeshStandardMaterial({ color: 0x2b2b2b, metalness: 0.5, roughness: 0.35 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.6, roughness: 0.35 }),
+  egg: new THREE.MeshStandardMaterial({ color: 0xeadcc4, roughness: 0.6 }),
+  ball: new THREE.MeshStandardMaterial({ color: 0xd4dd48, roughness: 0.8 }),
+  chip: new THREE.MeshStandardMaterial({ color: 0xe9c35c, roughness: 0.7 }),
+  palm: new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.5 }),
+  housing: new THREE.MeshStandardMaterial({ color: 0x1c1d21, metalness: 0.2, roughness: 0.5 }),
+  cover: new THREE.MeshStandardMaterial({ color: 0x2a2c31, metalness: 0.05, roughness: 0.75 }),
+  bottle: new THREE.MeshStandardMaterial({ color: 0x8fc0e6, roughness: 0.15, transparent: true, opacity: 0.6 }),
+};
+function sect(w, h, r, len) { // x 폭 w, y 폭 h 둥근 단면을 z 0 → -len 으로 돌출
+  const s = new THREE.Shape(), x = w / 2, y = h / 2; r = Math.min(r, x - 0.01, y - 0.01);
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y);
+  s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
+  const g = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -len); return g;
+}
+function mesh(geo, mat, parent, pos) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; if (pos) m.position.set(pos[0], pos[1], pos[2]); parent.add(m); return m; }
+function cyl(r, len, axis, mat, parent, pos, seg = 28) {
+  const m = mesh(new THREE.CylinderGeometry(r, r, len, seg), mat, parent, pos);
+  if (axis === "x") m.rotation.z = Math.PI / 2; if (axis === "z") m.rotation.x = Math.PI / 2; return m;
+}
+function slab(sx, sy, z0, sz, r, mat, parent) { const m = mesh(sect(sx, sy, r, sz), mat, parent); m.position.z = z0 + sz; return m; }
+
+class Helix extends THREE.Curve {
+  getPoint(t, target) { const v = target || new THREE.Vector3(); const a = 2 * Math.PI * 7 * t; return v.set(Math.cos(a) * 3, t, Math.sin(a) * 3); }
+}
+const SPRING_GEO = new THREE.TubeGeometry(new Helix(), 140, 0.65, 6, false);
+
+// 손가락: F(밑동, z축 회전 φ) → J0(굽힘) → J1 → J2. 로컬 +x = 손등(바깥), -z = 손가락 방향
+function makeFinger(parent, root, opts = {}) {
+  const F = new THREE.Group(); parent.add(F);
+  if (!opts.noMount) { const mb = mesh(sect(16, FW + 6, 3, 14), MAT.black, F); mb.position.z = 10; }
+  const J = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+  F.add(J[0]); J[0].add(J[1]); J[1].add(J[2]); J[1].position.z = -PH[0]; J[2].position.z = -PH[1];
+  for (let i = 0; i < 3; i++) {
+    const ph = mesh(sect(FT, FW, 4, PH[i] - (i === 2 ? 5 : 10)), MAT.black, J[i]); ph.position.z = -5;
+    cyl(FT / 2 + 0.8, FW + 2, "y", MAT.blackMatte, J[i]);
+    cyl(2.2, FW + 6, "y", MAT.steel, J[i], null, 12);
+    const td = mesh(new THREE.BoxGeometry(1.3, 1.3, PH[i] - 6), MAT.tendon, J[i]); td.position.set(-7.8, 0, -PH[i] / 2);
+  }
+  const cap = mesh(sect(FT + 1.5, FW + 1, 6, 12), MAT.white, J[2]); cap.position.z = -(PH[2] - 12);
+  mesh(new THREE.SphereGeometry(TIP_R, 32, 22), MAT.white, J[2], [0, 0, -(PH[2] + 2)]);
+  const springs = [0, 1, 2].map(() => { const s = new THREE.Mesh(SPRING_GEO, MAT.steel); s.castShadow = true; root.add(s); return s; });
+  const ends = [[F, [9, 0, 13], J[0], [9, 0, -13]], [J[0], [9, 0, -(PH[0] - 12)], J[1], [9, 0, 11]], [J[1], [9, 0, -(PH[1] - 12)], J[2], [9, 0, 11]]];
+  const va = new THREE.Vector3(), vb = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  return {
+    F,
+    set(phi, splay, flex) { F.rotation.z = phi; J[0].rotation.y = -(splay - flex[0]) * deg; J[1].rotation.y = flex[1] * deg; J[2].rotation.y = flex[2] * deg; },
+    springs() { // 월드 좌표로 손등 스프링 양 끝을 이음 (root 는 월드에 붙은 그룹)
+      ends.forEach(([pa, a, pb, b], i) => {
+        pa.localToWorld(va.set(a[0], a[1], a[2])); pb.localToWorld(vb.set(b[0], b[1], b[2]));
+        root.worldToLocal(va); root.worldToLocal(vb);
+        const s = springs[i], d = vb.clone().sub(va), L = d.length();
+        s.position.copy(va); s.quaternion.setFromUnitVectors(up, d.normalize()); s.scale.set(1, L, 1);
+      });
+    },
+  };
+}
+
+// Fin Ray 2마디 손가락 (시안 A ver2): F(밑동 φ) → J0(밑동 관절) → 검정 밑마디 L1 → Fin Ray 끝마디 LF
+// Fin Ray 는 매 프레임 설계 좌표에서 다시 그림: 닿은 면을 물체 표면으로 밀어내고, 닿은 곳 너머는 안쪽으로 감아 Fin Ray 효과를 근사
+const FR = { L1: 34, LF: 66, base: 20, N: 12, ribs: [2, 4, 6, 8, 10] };
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+function segMesh(root, mat) { const m = new THREE.Mesh(UNIT_BOX, mat); m.castShadow = true; m.receiveShadow = true; root.add(m); return m; }
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _w = new THREE.Vector3(), _X = new THREE.Vector3(), _Y = new THREE.Vector3(), _Z = new THREE.Vector3(), _M = new THREE.Matrix4();
+function placeSeg(m, a, b, t, w, wAxis) { // a→b 를 잇는 판 (설계 좌표 배열), 폭 방향 wAxis(Vector3)
+  _a.set(a[0], a[1], a[2]); _b.set(b[0], b[1], b[2]);
+  _Z.copy(_b).sub(_a); const L = Math.max(_Z.length(), 0.01); _Z.normalize();
+  _X.copy(wAxis).addScaledVector(_Z, -wAxis.dot(_Z)).normalize(); _Y.crossVectors(_Z, _X);
+  m.quaternion.setFromRotationMatrix(_M.makeBasis(_X, _Y, _Z)); m.position.copy(_a).add(_b).multiplyScalar(0.5); m.scale.set(w, t, L);
+}
+const sdfEllipsoid = (c, ax) => (p) => { const k = Math.hypot((p[0] - c[0]) / ax[0], (p[1] - c[1]) / ax[1], (p[2] - c[2]) / ax[2]); return (k - 1) * Math.min(ax[0], ax[1], ax[2]); };
+const sdfGrad = (f, p) => { const e = 0.3, g = [0, 1, 2].map((i) => { const q1 = p.slice(), q2 = p.slice(); q1[i] += e; q2[i] -= e; return (f(q1) - f(q2)) / (2 * e); }); const L = Math.hypot(g[0], g[1], g[2]) || 1; return g.map((x) => x / L); };
+// 손바닥 기준 해석식으로, Fin Ray 닿는 면이 물체를 squeeze mm 누를 때까지 밑동을 굽힘 (밑마디는 닿지 않게)
+function frLocal(base, h, splay, f, x, z) { const r = (splay - f) * deg; const d = [h[0] * Math.sin(r), h[1] * Math.sin(r), -Math.cos(r)], n = [h[0] * Math.cos(r), h[1] * Math.cos(r), Math.sin(r)]; return add3(add3(base, n, x), d, -z); }
+function solveFinRay(base, h, splay, sdf, squeeze = 4) {
+  let f = 0;
+  for (; f < 80; f += 0.5) {
+    let minC = 1e9, minL = 1e9;
+    for (let k = 0; k <= 10; k++) { minC = Math.min(minC, sdf(frLocal(base, h, splay, f, lerp(-6, -3, k / 10), lerp(-FR.L1 - 3, -FR.L1 - FR.LF, k / 10)))); minL = Math.min(minL, sdf(frLocal(base, h, splay, f, -7, -FR.L1 * k / 10))); }
+    if (minC <= -squeeze || minL <= 1) break;
+  }
+  return f;
+}
+// 일반화한 Fin Ray 손가락: 관절 links 개(검정 마디) + 끝에 Fin Ray. A ver2 = 관절 1 + Fin Ray 66, A ver3 = 관절 2 + Fin Ray 손끝 44 + 손톱
+const FR3 = { links: [32, 18], LF: 50, base: 16, nail: true };
+function chainLocal(base, h, splay, flex, links, iJ, x, z) { // 관절 iJ 좌표계의 (x 손등, z 손가락 방향 -) 점 → 손바닥 기준 설계 좌표
+  let a = splay, P = base, d, n;
+  for (let i = 0; i <= iJ; i++) { a -= flex[i] || 0; const r = a * deg; d = [h[0] * Math.sin(r), h[1] * Math.sin(r), -Math.cos(r)]; n = [h[0] * Math.cos(r), h[1] * Math.cos(r), Math.sin(r)]; if (i < iJ) P = add3(P, d, links[i]); }
+  return add3(add3(P, n, x), d, -z);
+}
+// 밑마디부터 차례로 굽힘: 검정 마디는 물체에 닿지 않게, Fin Ray 닿는 면은 squeeze mm 까지 누름
+function solveFinRaySeq(base, h, splay, sdf, cfg, squeeze = 4, maxF = [75, 95]) {
+  const L = cfg.links, nJ = L.length, last = nJ - 1, flex = [0, 8].slice(0, nJ);
+  const ok = () => {
+    for (let i = 0; i < nJ; i++) for (let k = 0; k <= 6; k++) if (sdf(chainLocal(base, h, splay, flex, L, i, -7, -L[i] * k / 6)) < 1) return false;
+    for (let k = 0; k <= 10; k++) if (sdf(chainLocal(base, h, splay, flex, L, last, lerp(-6, -3, k / 10), lerp(-L[last] - 3, -L[last] - cfg.LF, k / 10))) < -squeeze) return false;
+    return true; };
+  for (let j = 0; j < nJ; j++) { while (flex[j] < maxF[j] && ok()) flex[j] += 0.5; if (!ok()) flex[j] = Math.max(0, flex[j] - 0.5); }
+  return flex;
+}
+function makeFinRayFinger(parent, root, sdfGet, cfg) {
+  cfg = cfg || { links: [FR.L1], LF: FR.LF, base: FR.base, nail: false };
+  const L = cfg.links, nJ = L.length;
+  const F = new THREE.Group(); parent.add(F);
+  const mb = mesh(sect(16, FW + 6, 3, 14), MAT.black, F); mb.position.z = 10;
+  const J = []; let par = F;
+  for (let i = 0; i < nJ; i++) {
+    const j = new THREE.Group(); par.add(j); if (i > 0) j.position.z = -L[i - 1]; J.push(j); par = j;
+    const ph = mesh(sect(FT, FW, 4, L[i] - (i === nJ - 1 ? 5 : 10)), MAT.black, j); ph.position.z = -5;
+    cyl(FT / 2 + 0.8, FW + 2, "y", MAT.blackMatte, j); cyl(2.2, FW + 6, "y", MAT.steel, j, null, 12);
+    const td = mesh(new THREE.BoxGeometry(1.3, 1.3, L[i] - 6), MAT.tendon, j); td.position.set(-7.8, 0, -L[i] / 2);
+  }
+  const JL = J[nJ - 1], LL = L[nJ - 1];
+  mesh(new THREE.BoxGeometry(cfg.base + 4, FW + 2, 5), MAT.black, JL, [cfg.base / 2 - 8, 0, -LL - 0.5]); // Fin Ray 받침
+  const springs = J.map(() => { const s = new THREE.Mesh(SPRING_GEO, MAT.steel); s.castShadow = true; root.add(s); return s; });
+  const ends = J.map((j, i) => i === 0 ? [F, [9, 0, 13], J[0], [9, 0, -13]] : [J[i - 1], [9, 0, -(L[i - 1] - 12)], J[i], [9, 0, 11]]);
+  const N = cfg.LF > 50 ? 12 : 10, RIBS = N === 12 ? [2, 4, 6, 8, 10] : [2, 4, 6, 8];
+  const segC = [], segB = [], ribs = [];
+  for (let k = 0; k < N; k++) { segC.push(segMesh(root, MAT.white)); segB.push(segMesh(root, MAT.white)); }
+  for (const k of RIBS) ribs.push({ k, m: segMesh(root, MAT.black) });
+  const nail = cfg.nail ? segMesh(root, MAT.black) : null;
+  const tipCap = new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 12), MAT.white); tipCap.castShadow = true; root.add(tipCap);
+  const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+  const toRoot = (obj, x, y, z) => { obj.localToWorld(v.set(x, y, z)); root.worldToLocal(v); return [v.x, v.y, v.z]; };
+  return {
+    F,
+    set(phi, splay, flex) { F.rotation.z = phi; J[0].rotation.y = -(splay - flex[0]) * deg; for (let i = 1; i < nJ; i++) J[i].rotation.y = (flex[i] || 0) * deg; },
+    springs() {
+      ends.forEach(([pa, a0, pb, b0], i) => {
+        const a = toRoot(pa, a0[0], a0[1], a0[2]), b = toRoot(pb, b0[0], b0[1], b0[2]);
+        _a.set(a[0], a[1], a[2]); _b.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const Ls = _b.length();
+        springs[i].position.copy(_a); springs[i].quaternion.setFromUnitVectors(up, _b.normalize()); springs[i].scale.set(1, Ls, 1);
+      });
+      const C = [], B = [];
+      const cB = [-6, -LL - 3], bB = [cfg.base - 8, -LL - 3], tip = [-3, -LL - cfg.LF];
+      for (let k = 0; k <= N; k++) { const t = k / N;
+        C.push(toRoot(JL, lerp(cB[0], tip[0], t), 0, lerp(cB[1], tip[1], t))); B.push(toRoot(JL, lerp(bB[0], tip[0], t), 0, lerp(bB[1], tip[1], t))); }
+      const wAx = new THREE.Vector3(...toRoot(JL, 0, 1, 0)).sub(new THREE.Vector3(...toRoot(JL, 0, 0, 0))).normalize();
+      const C0 = C.map((q) => q.slice());
+      const sdf = sdfGet && sdfGet();
+      if (sdf) {
+        let last = -1, maxPen = 0;
+        for (let k = 1; k <= N; k++) { const d = sdf(C[k]) - 1.4; if (d < 0) { C[k] = add3(C[k], sdfGrad(sdf, C[k]), -d); last = k; maxPen = Math.max(maxPen, -d); } }
+        if (last > 0 && last < N) {
+          const piv = C[last], q0 = new THREE.Vector3(), th = Math.min(1, maxPen / 6) * 20 * deg;
+          const toObj = sdfGrad(sdf, piv).map((x) => -x);
+          for (const sgn of [1, -1]) {
+            const test = new THREE.Vector3(...C[N]).sub(new THREE.Vector3(...piv)).applyAxisAngle(wAx, sgn * th);
+            const after = [piv[0] + test.x, piv[1] + test.y, piv[2] + test.z];
+            if ((after[0] - C[N][0]) * toObj[0] + (after[1] - C[N][1]) * toObj[1] + (after[2] - C[N][2]) * toObj[2] > 0) {
+              for (let k = last + 1; k <= N; k++) { q0.set(C[k][0] - piv[0], C[k][1] - piv[1], C[k][2] - piv[2]).applyAxisAngle(wAx, sgn * th * (k - last) / (N - last));
+                C[k] = [piv[0] + q0.x, piv[1] + q0.y, piv[2] + q0.z]; const d = sdf(C[k]) - 1.4; if (d < 0) C[k] = add3(C[k], sdfGrad(sdf, C[k]), -d); }
+              break;
+            }
+          }
+        }
+        for (let k = 0; k <= N; k++) { const s = 0.55 + 0.45 * k / N; B[k] = add3(B[k], [C[k][0] - C0[k][0], C[k][1] - C0[k][1], C[k][2] - C0[k][2]], s); }
+        if (sdf.center) {
+          const cc = sdf.center(), out = new THREE.Vector3(...toRoot(F, 1, 0, 0)).sub(new THREE.Vector3(...toRoot(F, 0, 0, 0))).normalize();
+          for (let k = 1; k <= N; k++) { const dd = (C[k][0] - cc[0]) * out.x + (C[k][1] - cc[1]) * out.y + (C[k][2] - cc[2]) * out.z;
+            if (dd < 3) { const sh = [out.x * (3 - dd), out.y * (3 - dd), out.z * (3 - dd)]; C[k] = add3(C[k], sh); B[k] = add3(B[k], sh); } }
+        }
+        B[N] = C[N].slice();
+      }
+      for (let k = 0; k < N; k++) { placeSeg(segC[k], C[k], C[k + 1], 2.6, FW + 2, wAx); placeSeg(segB[k], B[k], B[k + 1], 2.4, FW + 2, wAx); }
+      for (const r of ribs) placeSeg(r.m, C[r.k], B[r.k], 1.8, FW - 1, wAx);
+      if (nail) { const dv = [C[N][0] - C[N - 1][0], C[N][1] - C[N - 1][1], C[N][2] - C[N - 1][2]], dl = Math.hypot(...dv) || 1;
+        placeSeg(nail, B[N - 3], add3(C[N], dv.map((x) => x / dl), 4), 1.6, FW - 4, wAx); }
+      tipCap.position.set(C[N][0], C[N][1], C[N][2]);
+    },
+  };
+}
+// 접촉 근사 (설계 좌표, 손바닥 기준): 안쪽 마디부터 물체에 닿을 때까지 굽힘
+function fingerPts(base, h, splay, flex) {
+  const pts = [base], dirs = []; let a = splay;
+  for (let i = 0; i < 3; i++) { a -= flex[i]; const r = a * deg; const d = [h[0] * Math.sin(r), h[1] * Math.sin(r), -Math.cos(r)]; dirs.push(d); pts.push(add3(pts[i], d, PH[i])); }
+  return { pts, dirs, tip: add3(pts[3], dirs[2], 2) };
+}
+function solveFlex(base, h, splay, flex0, inside, maxF = [75, 85, 75]) {
+  const flex = flex0.slice();
+  const hit = (from) => { const g = fingerPts(base, h, splay, flex);
+    for (let i = from; i < 3; i++) for (let k = 1; k <= 8; k++) if (inside(add3(g.pts[i], g.dirs[i], PH[i] * k / 8), FT / 2 + 0.5)) return true;
+    return inside(g.tip, TIP_R); };
+  for (let j = 0; j < 3; j++) { while (flex[j] < maxF[j] && !hit(j)) flex[j] += 0.5; if (hit(j)) flex[j] = Math.max(flex0[j], flex[j] - 0.5); }
+  return flex;
+}
+const ellipsoid = (c, ax) => (p, inf) => ((p[0] - c[0]) / (ax[0] + inf)) ** 2 + ((p[1] - c[1]) / (ax[1] + inf)) ** 2 + ((p[2] - c[2]) / (ax[2] + inf)) ** 2 < 1;
+const cylY = (c, r) => (p, inf) => Math.hypot(p[0] - c[0], p[2] - c[2]) < r + inf;
+const cylX = (c, r) => (p, inf) => Math.hypot(p[1] - c[1], p[2] - c[2]) < r + inf;
+// 마디별 순차 굽힘: 근위 먼저, 원위 나중
+const flexAt = (rest, target, t) => [0, 1, 2].map((i) => lerp(rest[i], target[i], ease((t - i * 0.22) / 0.56)));
+
+function makeBody(G) {
+  slab(84, 92, 0, 12, 6, MAT.palm, G);                      // 흰 손바닥
+  slab(64, 70, 12, 44, 7, MAT.housing, G);                  // 서보 하우징
+  const cv = mesh(new THREE.BoxGeometry(52, 1.6, 30), MAT.cover, G, [0, -35.6, 34]);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(2, 1.6, "y", MAT.steel, G, [sx * 22, -36.6, 34 + sz * 11], 10);
+  cyl(29, 9, "z", MAT.black, G, [0, 0, 60.5], 48);           // 손목 플랜지
+  cyl(30.5, 3, "z", MAT.steel, G, [0, 0, 57.5], 48);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cyl(2, 1.2, "z", MAT.steel, G, [23 * Math.cos(a), 23 * Math.sin(a), 65.2], 10); }
+}
+function battery(parent) { const g = new THREE.Group(); parent.add(g); cyl(7, 50, "x", MAT.battery, g); cyl(7.05, 7, "x", MAT.gold, g, [21, 0, 0]); cyl(2.5, 2, "x", MAT.gold, g, [26, 0, 0], 16); return g; }
+
+// ---------------- 시안별 장면 ----------------
+function buildDesign(id, scenKey, root, G, O) {
+  makeBody(G);
+  const fingers = [], upd = [];
+  let Hg = 90;
+  const addFinger = (pos, opts) => { const f = makeFinger(G, root, opts); f.F.position.set(pos[0], pos[1], pos[2]); fingers.push(f); return f; };
+  const addFinRay = (pos, sdfGet, cfg) => { const f = makeFinRayFinger(G, root, sdfGet, cfg); f.F.position.set(pos[0], pos[1], pos[2]); fingers.push(f); return f; };
+  if (id === "A1" || id === "A2" || id === "A3" || id === "A4" || id === "A5") {
+    const flip = id === "A4", six = id === "A5", fin = id !== "A1", fin3 = id === "A3" || id === "A4" || six; let sdfFn = null;
+    const slot = mesh(new THREE.BoxGeometry(30, 68, 0.6), MAT.blackMatte, G, [0, 0, -0.3]); slot.visible = !flip && !six;
+    const car = new THREE.Group(); G.add(car); car.visible = !flip && !six;
+    mesh(sect(26, 66, 3, 12), MAT.black, car, [0, 0, 6]);
+    const rail = mesh(new THREE.BoxGeometry(8, 60, 3), MAT.steel, car, [0, 0, -6.5]);
+    const jaws = [-1, 1].map((sg) => { const j = new THREE.Group(); car.add(j);
+      mesh(sect(24, 6, 2, 42), MAT.black, j, [0, sg * 3, -6]); mesh(sect(22, 1.6, 0.7, 38), MAT.white, j, [0, -sg * 0.6, -10]); return { j, sg }; });
+    const rods = [-1, 1].map((sy) => cyl(3, 1, "z", MAT.steel, G, [0, sy * 24, 0], 16));
+    // ver4: 손바닥 앞 가장자리 경첩(x축)에 달린 집게 팔. 평소 손바닥 밑에 납작하게 접혀 있고, 실로 60° 내려 펼친 뒤 집게를 벌림.
+    // 집게는 스프링으로 닫힘(빨래집게) → 실을 조금 풀면 쥐고, 전원이 없어도 쥔 채 유지. 판은 x축을 향해 접히는 동안에도 늘 수직.
+    let flipUpd = null;
+    if (flip) {
+      const HY = -38, HZ = -8, ARM = 56, PL = 26;
+      mesh(new THREE.BoxGeometry(26, 8, 8), MAT.black, G, [0, HY, -4]);                  // 경첩 받침
+      cyl(2.5, 30, "x", MAT.steel, G, [0, HY, HZ], 14);                                   // 경첩 핀
+      cyl(6.5, 5, "x", MAT.blackMatte, G, [11, HY, HZ], 28);                              // 실 감는 드럼
+      { const tl = new THREE.Mesh(UNIT_BOX, MAT.tendon); G.add(tl); placeSeg(tl, [11, HY + 6.5, HZ], [11, -30, 12], 1.3, 1.3, new THREE.Vector3(1, 0, 0)); }
+      const tsp = new THREE.Mesh(SPRING_GEO, MAT.steel); tsp.castShadow = true; G.add(tsp); // 복원 스프링 (경첩 둘레)
+      tsp.position.set(-16, HY, HZ); tsp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0)); tsp.scale.set(1, 9, 1);
+      const arm = new THREE.Group(); arm.position.set(0, HY, HZ); G.add(arm);
+      mesh(new THREE.BoxGeometry(14, ARM - 4, 9), MAT.black, arm, [0, ARM / 2 - 2, 0]);   // 팔 (로컬 +y 방향)
+      mesh(new THREE.BoxGeometry(30, 10, 12), MAT.black, arm, [0, ARM - 4, 0]);           // 집게 머리
+      mesh(new THREE.BoxGeometry(34, 3, 3), MAT.steel, arm, [0, ARM - 8.5, 0]);           // 집게 레일 (x)
+      const plates = [-1, 1].map((sx) => { const g = new THREE.Group(); arm.add(g);
+        mesh(new THREE.BoxGeometry(2.5, PL, 14), MAT.black, g, [sx * 1.25, ARM + PL / 2 - 6, 0]);
+        mesh(new THREE.BoxGeometry(1, PL - 4, 12), MAT.white, g, [-sx * 0.4, ARM + PL / 2 - 5, 0]); return { g, sx }; });
+      flipUpd = (sD, sC) => {
+        let rot = 0, gap = 4;
+        if (scenKey === "pinch") {
+          rot = -60 * ease(sD / 0.7); gap = sD < 0.7 ? 4 : lerp(4, 16, ease((sD - 0.7) / 0.3));
+          if (sC > 0) gap = lerp(16, 7.2, sC);
+        }
+        arm.rotation.x = rot * deg; plates.forEach(({ g, sx }) => (g.position.x = sx * gap));
+      };
+    }
+    const bases = [[40, 16], [40, -16], [-40, 16], [-40, -16]];
+    const fs = bases.map(([x, y]) => ({ f: fin ? addFinRay([x, y, -8], () => sdfFn, fin3 ? FR3 : null) : addFinger([x, y, -8]), x, y, h: [Math.sign(x), 0] }));
+    let target = null, obj = null, objZ = 0;
+    if (scenKey === "pinch") { Hg = flip ? 80 : 84; obj = battery(O); objZ = 7; if (flip) obj.rotation.z = Math.PI / 2; }
+    else if (scenKey === "chip") {
+      const ax = [27, 24, 4]; obj = mesh(new THREE.SphereGeometry(1, 40, 24), MAT.chip, O); obj.scale.set(ax[0], ax[1], ax[2]); objZ = 4.5;
+      // 손끝 집기: 가운데마디는 F2 로 고정, 밑마디를 Fin Ray 손끝이 칩 가장자리를 3 mm 누를 때까지 돌림.
+      // 손끝이 칩 가운데 높이에 오도록 손바닥 높이를 맞추고 다시 푸는 것을 반복
+      const F2 = 22, SPL = 20;
+      // 밑마디를 돌려 처음 닿는 곳이 Fin Ray 면인지(fin) 검정 마디인지 함께 돌려줌
+      const tipPinch = (base, h, sdf) => {
+        let f1 = -10, fin = false;
+        for (; f1 < 70; f1 += 0.25) {
+          let mC = 1e9, mL = 1e9;
+          for (let k = 0; k <= 10; k++) mC = Math.min(mC, sdf(chainLocal(base, h, SPL, [f1, F2], FR3.links, 1, lerp(-6, -3, k / 10), lerp(-FR3.links[1] - 3, -FR3.links[1] - FR3.LF, k / 10))));
+          for (let i = 0; i < 2; i++) for (let k = 0; k <= 6; k++) mL = Math.min(mL, sdf(chainLocal(base, h, SPL, [f1, F2], FR3.links, i, -7, -FR3.links[i] * k / 6)));
+          if (mL <= 1) break;
+          if (mC <= -0.6) { fin = true; break; }
+        }
+        return { f: [f1, F2], fin };
+      };
+      const tipZof = (t) => chainLocal([40, 16, -8], [1, 0], SPL, t, FR3.links, 1, -3, -FR3.links[1] - FR3.LF)[2];
+      // 손바닥 높이를 1 mm 씩 훑어, Fin Ray 로 닿으면서 손끝이 칩 높이(+2)에 가장 가까운 높이를 고름
+      let best = null;
+      for (let hg = 40; hg <= 140; hg += 1) {
+        const r = tipPinch([40, 16, -8], [1, 0], sdfEllipsoid([0, 0, objZ - hg], ax));
+        if (!r.fin) continue;
+        const e = Math.abs(tipZof(r.f) - (objZ - hg + 2));
+        if (!best || e < best.e) best = { e, hg };
+      }
+      Hg = best ? best.hg : 80;
+      const c = [0, 0, objZ - Hg];
+      target = fs.map((q) => tipPinch([q.x, q.y, -8], q.h, sdfEllipsoid(c, ax)).f);
+      sdfFn = (pt) => sdfEllipsoid([0, 0, O.position.z], ax)(pt); sdfFn.center = () => [0, 0, O.position.z];
+    }
+    else { Hg = 80; const ax = [26, 26, 32]; obj = mesh(new THREE.SphereGeometry(1, 48, 36), MAT.egg, O); obj.scale.set(ax[0], ax[1], ax[2]); objZ = 32;
+      const c = [0, 0, objZ - Hg];
+      if (fin3) { target = fs.map((q) => solveFinRaySeq([q.x, q.y, -8], q.h, 28, sdfEllipsoid(c, ax), FR3));
+        sdfFn = (pt) => sdfEllipsoid([0, 0, O.position.z], ax)(pt); sdfFn.center = () => [0, 0, O.position.z]; }
+      else if (fin) { target = fs.map((q) => solveFinRay([q.x, q.y, -8], q.h, 28, sdfEllipsoid(c, ax)));
+        sdfFn = (pt) => sdfEllipsoid([0, 0, O.position.z], ax)(pt); sdfFn.center = () => [0, 0, O.position.z]; }
+      else target = fs.map((q) => solveFlex([q.x, q.y, -8], q.h, 24, [0, 0, 0], ellipsoid(c, ax))); }
+    // ver5: 손바닥 앞·뒤 가장자리 경첩(x축)에 달린 집는 손가락 2개. 평소 바깥 위로 접혀 하우징 옆에 붙어 있고(φ −160°),
+    // 실 1가닥 루프로 두 경첩 드럼을 함께 감으면 내려와(φ −4°) 그대로 계속 돌아 물체를 집는다. 놓으면 복원 스프링이 다시 바깥으로 접는다.
+    let sixUpd = null;
+    if (six) {
+      const HY = 44, HZ = -6, L1 = 66, L2 = 22, BEND = 25, STOW = -160, OPEN = -4;
+      const pts = (sg, phi) => { // 손바닥 기준 설계 좌표: 패드 면 점, 마디 안쪽 면 점, 손끝
+        const r = phi * deg, q = (phi + BEND) * deg, H = [0, sg * HY, HZ];
+        const d = [0, -sg * Math.sin(r), -Math.cos(r)], nd = [0, -sg * Math.cos(r), Math.sin(r)];
+        const t = [0, -sg * Math.sin(q), -Math.cos(q)], nt = [0, -sg * Math.cos(q), Math.sin(q)];
+        const K = add3(H, d, L1), pad = [], link = [];
+        for (let k = 0; k <= 8; k++) pad.push(add3(add3(K, t, 3 + (L2 - 3) * k / 8), nt, 6.5));
+        for (let k = 0; k <= 8; k++) link.push(add3(add3(H, d, 12 + (L1 - 12) * k / 8), nd, 6));
+        return { pad, link, mid: add3(add3(K, t, L2 * 0.6), nt, 6.5), tip: add3(K, t, L2) };
+      };
+      const solvePhi = (sg, sdf) => { for (let phi = OPEN; phi < 60; phi += 0.25) { const g = pts(sg, phi);
+        if (g.pad.some((x) => sdf(x) <= 0.3) || g.link.some((x) => sdf(x) <= 0.3)) return phi - 0.25; } return 60; };
+      let phiT = [OPEN, OPEN];
+      if (scenKey === "pinch") {
+        // 손바닥 높이를 1 mm 씩 훑어, 패드 가운데가 건전지 중심 높이에 오고 손끝은 바닥 위에 있는 높이를 고름
+        let best = null;
+        for (let hg = 60; hg <= 130; hg += 1) {
+          const sdf = (x) => Math.hypot(x[1], x[2] - (objZ - hg)) - 7, ph = solvePhi(-1, sdf), g = pts(-1, ph);
+          if (g.tip[2] < -hg + 1) continue;
+          const e = Math.abs(g.mid[2] - (objZ - hg));
+          if (!best || e < best.e) best = { e, hg };
+        }
+        Hg = best ? best.hg : 90;
+        const sdf = (x) => Math.hypot(x[1], x[2] - (objZ - Hg)) - 7; phiT = [solvePhi(-1, sdf), solvePhi(1, sdf)];
+      } else if (scenKey === "wrap") {
+        const sdf = sdfEllipsoid([0, 0, objZ - Hg], [26, 26, 32]); phiT = [solvePhi(-1, sdf), solvePhi(1, sdf)];
+      }
+      const fingersY = [-1, 1].map((sg, i) => {
+        mesh(new THREE.BoxGeometry(28, 8, 12), MAT.black, G, [0, sg * (HY + 2), -2]);     // 경첩 받침
+        const base = new THREE.Group(); base.position.set(0, sg * HY, HZ); G.add(base);
+        cyl(2.5, 32, "x", MAT.steel, base, null, 14);                                        // 경첩 핀
+        cyl(7, 5, "x", MAT.blackMatte, base, [13, 0, 0], 28);                                // 실 감는 드럼
+        { const tl = new THREE.Mesh(UNIT_BOX, MAT.tendon); G.add(tl); placeSeg(tl, [13, sg * (HY - 7), HZ], [13, sg * 30, 12], 1.3, 1.3, new THREE.Vector3(1, 0, 0)); }
+        const tsp = new THREE.Mesh(SPRING_GEO, MAT.steel); tsp.castShadow = true; base.add(tsp);
+        tsp.position.set(-17, 0, 0); tsp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0)); tsp.scale.set(1, 9, 1);
+        const F = new THREE.Group(); base.add(F);
+        cyl(8, 24, "x", MAT.blackMatte, F, null, 28);
+        const lk = mesh(sect(22, 12, 4, L1 - 6), MAT.black, F); lk.position.z = -3;
+        { const td = mesh(new THREE.BoxGeometry(1.3, 1.3, L1 - 10), MAT.tendon, F); td.position.set(0, -sg * 6.8, -L1 / 2); }
+        const T = new THREE.Group(); T.position.z = -L1; F.add(T); T.rotation.x = -sg * BEND * deg;
+        cyl(7, 24, "x", MAT.blackMatte, T, null, 28);
+        const tb = mesh(sect(22, 12, 4, L2), MAT.black, T); tb.position.z = 0;
+        const pd = mesh(new THREE.BoxGeometry(20, 2, L2 - 4), MAT.white, T, [0, -sg * 6.8, -L2 / 2 - 1]);     // 흰 고무 패드
+        const nl = mesh(new THREE.BoxGeometry(18, 7, 2), MAT.black, T, [0, -sg * 3, -L2 - 1]);                 // 손톱
+        return { F, sg, i };
+      });
+      sixUpd = (sD, sC) => fingersY.forEach(({ F, sg, i }) => {
+        let phi = STOW;
+        if (scenKey !== "chip") { phi = lerp(STOW, OPEN, sD); if (sC > 0) phi = lerp(OPEN, phiT[i], sC); }
+        F.rotation.x = -sg * phi * deg;
+      });
+    }
+    upd.push((p) => {
+      const sD = seg(p, 2), sC = seg(p, 3);
+      if (flipUpd) flipUpd(sD, sC);
+      if (sixUpd) sixUpd(sD, sC);
+      const drop = scenKey === "pinch" && !flip && !six ? 82 * sD : 0, gap = scenKey === "pinch" ? lerp(26, 8.4, sC) : 26;
+      const cTop = 54 - drop; car.position.z = cTop - 6;
+      jaws.forEach(({ j, sg }) => (j.position.y = sg * gap));
+      rods.forEach((r) => { r.visible = drop > 1; r.scale.y = Math.max(drop, 1); r.position.z = cTop + drop / 2; });
+      fs.forEach((q, i) => {
+        if (scenKey === "pinch") q.f.set(0 + (q.x < 0 ? Math.PI : 0), flip ? 48 : 42, [0, 6, 6]);
+        else if (fin3) q.f.set(q.x < 0 ? Math.PI : 0, lerp(42, scenKey === "chip" ? 20 : 28, sC), (scenKey === "chip" ? [lerp(0, target[i][0], ease(sC)), lerp(8, target[i][1], ease(sC))] : [lerp(0, target[i][0], ease(sC / 0.55)), lerp(8, target[i][1], ease((sC - 0.3) / 0.7))]));
+        else if (fin) q.f.set(q.x < 0 ? Math.PI : 0, lerp(42, 28, sC), [lerp(0, target[i], ease(sC)), 0, 0]);
+        else q.f.set(q.x < 0 ? Math.PI : 0, lerp(42, 24, sC), flexAt([0, 6, 6], target[i], sC));
+      });
+    });
+    return { Hg, obj, objZ, fingers, upd };
+  }
+  if (id === "B1") {
+    const pinch = [[0, 40], [0, -40]].map(([x, y]) => ({ f: addFinger([x, y, -8]), x, y, h: [0, Math.sign(y)], phi: Math.sign(y) * Math.PI / 2 }));
+    const side = [[44, 18], [44, -18], [-44, 18], [-44, -18]].map(([x, y]) => ({ f: addFinger([x, y, 4]), x, y, h: [Math.sign(x), 0], phi: x < 0 ? Math.PI : 0 }));
+    let obj, objZ, tP, tS;
+    if (scenKey === "pinch") { Hg = 95; obj = battery(O); objZ = 7; const c = [0, 0, objZ - Hg];
+      tP = pinch.map((q) => solveFlex([q.x, q.y, -8], q.h, 14, [0, 8, 8], cylX(c, 7))); }
+    else { Hg = 90; const r = 36; obj = mesh(new THREE.SphereGeometry(r, 48, 36), MAT.ball, O); objZ = r; const c = [0, 0, objZ - Hg], ins = ellipsoid(c, [r, r, r]);
+      tP = pinch.map((q) => solveFlex([q.x, q.y, -8], q.h, 26, [0, 0, 0], ins)); tS = side.map((q) => solveFlex([q.x, q.y, -8], q.h, 26, [0, 0, 0], ins)); }
+    upd.push((p) => {
+      const sD = seg(p, 2), sC = seg(p, 3);
+      pinch.forEach((q, i) => q.f.set(q.phi, lerp(22, scenKey === "pinch" ? 14 : 26, sC), flexAt([0, 8, 8], tP[i], sC)));
+      side.forEach((q, i) => {
+        if (scenKey === "pinch") { q.f.F.position.z = 4; q.f.set(q.phi, 172, [0, 0, 0]); return; }
+        q.f.F.position.z = lerp(4, -8, sD);
+        q.f.set(q.phi, sC > 0 ? lerp(34, 26, sC) : lerp(172, 34, sD), sC > 0 ? flexAt([0, 0, 0], tS[i], sC) : [0, 0, 0]);
+      });
+    });
+    return { Hg, obj, objZ, fingers, upd };
+  }
+  // C
+  const ring = mesh(new THREE.TorusGeometry(41, 1.6, 10, 80), MAT.steel, G, [0, 0, -1]);
+  const corners = [[28, 30], [28, -30], [-28, 30], [-28, -30]].map(([x, y]) => {
+    const tt = new THREE.Group(); tt.position.set(x, y, -3); G.add(tt);
+    cyl(15, 6, "z", MAT.black, tt); cyl(16.2, 2, "z", MAT.steel, tt, [0, 0, 2]);
+    mesh(new THREE.BoxGeometry(10, 3, 2), MAT.white, tt, [9, 0, -3.2]);      // 회전 표시 홈
+    return { f: addFinger([x, y, -12]), tt, x, y };
+  });
+  const phiY = (q) => Math.sign(q.y) * Math.PI / 2;
+  const phiT = scenKey === "xwrap" ? (q) => (q.x > 0 ? 0 : Math.sign(q.y) * Math.PI) : (q) => Math.atan2(q.y, q.x);
+  let obj, objZ, tgt;
+  if (scenKey === "xwrap") { Hg = 64; const r = 22; obj = new THREE.Group(); O.add(obj);
+    cyl(r, 130, "y", MAT.bottle, obj); cyl(r * 0.55, 18, "y", MAT.bottle, obj, [0, 74, 0]); cyl(r * 0.6, 8, "y", MAT.white, obj, [0, 85, 0]); objZ = r;
+    const c = [0, 0, objZ - Hg]; tgt = corners.map((q) => { const a = phiT(q); return solveFlex([q.x, q.y, -12], [Math.cos(a), Math.sin(a)], 22, [0, 0, 0], cylY(c, r)); }); }
+  else { Hg = 94; const r = 38; obj = mesh(new THREE.SphereGeometry(r, 48, 36), MAT.ball, O); objZ = r;
+    const c = [0, 0, objZ - Hg]; tgt = corners.map((q) => { const a = phiT(q); return solveFlex([q.x, q.y, -12], [Math.cos(a), Math.sin(a)], 22, [0, 0, 0], ellipsoid(c, [r, r, r])); }); }
+  upd.push((p) => {
+    const sD = seg(p, 2), sC = seg(p, 3);
+    corners.forEach((q, i) => {
+      let a0 = phiY(q), a1 = phiT(q); let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const phi = a0 + d * sD; q.tt.rotation.z = phi;
+      q.f.set(phi, lerp(36, 22, sC), flexAt([0, 6, 6], tgt[i], sC));
+    });
+  });
+  return { Hg, obj, objZ, fingers, upd };
+}
+
+// ---------------- 뷰어 ----------------
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+const stageEl = $("stage"), canvas = stageEl.querySelector("canvas"), hintEl = stageEl.querySelector(".drag");
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+catch (e) { stageEl.insertAdjacentHTML("beforeend", `<p style="position:absolute;inset:auto 16px 50% 16px;text-align:center;color:#15161a">이 브라우저에서 3D(WebGL)를 켤 수 없어요.</p>`); }
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 1, 4000);
+if (renderer) {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8d939c, 0.6));
+const key = new THREE.DirectionalLight(0xffffff, 0.95); key.position.set(220, 480, 260); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, near: 50, far: 1400 }); key.shadow.bias = -0.0005; scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.4); fill.position.set(-300, 160, -200); scene.add(fill);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: 0.16 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const st = { ds: DESIGNS[0], d: DESIGNS[0].versions[0], scen: "", view: "iso", xray: false, p: 0, target: 0, world: null, playing: false, sig: "", size: "" };
+const names = () => ["대기", "접근", st.d.phase3, "쥐기", "들어 올리기"];
+
+function buildWorld() {
+  if (st.world) scene.remove(st.world.root);
+  const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root); // 설계 좌표(z 위) → three(y 위)
+  const G = new THREE.Group(), O = new THREE.Group(); root.add(G); root.add(O);
+  st.world = Object.assign({ root, G, O }, buildDesign(st.d.build, st.scen, root, G, O)); st.sig = "";
+}
+const latest = (ds) => ds.versions[ds.versions.length - 1];
+function renderTabs() {
+  const tabs = document.querySelector("#viewer .tabs");
+  tabs.innerHTML = DESIGNS.map((ds) => `<button type="button" role="tab" id="tab-${ds.anchor}" aria-selected="${ds === st.ds}" data-id="${ds.id}"><span class="k">시안 ${ds.id} · ver${latest(ds).v}</span><b>${esc(latest(ds).name)}</b></button>`).join("");
+  tabs.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => selectDesign(b.dataset.id, null, true)));
+}
+function renderVers() {
+  const ds = st.ds, L = latest(ds);
+  $("vers").innerHTML = `<span class="lbl">시안 ${ds.id} 버전</span>` + ds.versions.map((v) => `<button type="button" id="ver-${ds.anchor}-${v.v}" data-v="${v.v}" aria-pressed="${v === st.d}">ver${v.v}<small>${esc(v.sub)}${v === L ? " · 최신" : ""}</small></button>`).join("");
+  $("vers").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => selectDesign(ds.id, +b.dataset.v, true)));
+}
+function jumpTo(i) { stopPlay(); hintEl.classList.add("gone"); setTarget(i === 4 ? 1 : i === 0 ? 0 : (PHASES[i][0] + PHASES[i][1]) / 2 + 0.08); }
+function renderDesign() {
+  const d = st.d, sc = d.scen.find((s) => s.key === st.scen);
+  const prev = st.ds.versions.find((v) => v.v === d.v - 1);
+  $("head").innerHTML = `<span class="tag">시안 ${st.ds.id} ver${d.v}</span><h2>${esc(d.name)}</h2><span class="en">${d.en} · ${esc(d.sub)}</span><p>${esc(d.lead)}</p>`
+    + (d.change ? `<div class="change"><b>ver${prev ? prev.v : d.v - 1} → ver${d.v} 바뀐 점 · ${d.date}</b><ul>${d.change.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>` : "");
+  $("seg").innerHTML = d.scen.map((s) => `<button type="button" id="seg-${s.key}" data-k="${s.key}" aria-pressed="${s.key === st.scen}">${esc(s.label)}</button>`).join("");
+  $("seg").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { st.scen = b.dataset.k; stopPlay(); renderDesign(); buildWorld(); setTarget(0, true); st.warm = 0; }));
+  $("steps").innerHTML = names().map((n, i) => `<li data-i="${i}"><span class="n">0${i + 1}</span><b>${esc(n)}</b><span class="d">${esc(sc.steps[i])}</span></li>`).join("");
+  $("ticks").innerHTML = names().map((n, i) => `<button type="button" data-i="${i}">${esc(n)}</button>`).join("");
+  $("ticks").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => jumpTo(+b.dataset.i)));
+  $("steps").querySelectorAll("li").forEach((li) => li.addEventListener("click", () => jumpTo(+li.dataset.i)));
+  $("feats").innerHTML = d.feats.map(([t, s], i) => `<div class="feat"><div class="k">특장점 ${i + 1}</div><h3>${esc(t)}</h3><p>${esc(s)}</p></div>`).join("")
+    + `<div class="drive">${d.drive.map(([t, s]) => `<div><b>${esc(t)}</b>${esc(s)}</div>`).join("")}<div class="warn"><b>풀어야 할 점</b>${esc(d.warn)}</div></div>`
+    + (d.review ? `<div class="review"><h3>${esc(d.review.title)}</h3><p class="verdict">${esc(d.review.verdict)}</p><ul>${d.review.items.map(([ok, t]) => `<li><span class="st ${ok === "warn" ? "warn" : ok ? "ok" : "no"}">${ok === "warn" ? "주의" : ok ? "가능" : "문제"}</span><span>${esc(t)}</span></li>`).join("")}</ul><p class="fix"><b>고칠 방향</b> · ${esc(d.review.fix)}</p></div>` : "");
+  st.sig = "";
+}
+function selectDesign(id, v, fromClick) {
+  st.ds = DESIGNS.find((x) => x.id === id) || DESIGNS[0];
+  st.d = (v && st.ds.versions.find((x) => x.v === v)) || latest(st.ds);
+  st.scen = st.d.scen.some((s) => s.key === st.scen) && fromClick === "keep" ? st.scen : st.d.scen[0].key; stopPlay();
+  renderTabs(); renderVers(); renderDesign(); buildWorld(); setTarget(0, true); st.warm = 0;
+  if (fromClick) { try { history.replaceState(null, "", "#" + st.ds.anchor + "-v" + st.d.v); } catch (e) {} }
+}
+function setTarget(v, jump) { st.target = clamp(v); if (jump || reduce) st.p = st.target; $("scrub").value = Math.round(st.target * 1000); }
+
+// 보는 방향 · 투시
+const viewsEl = stageEl.querySelector(".views");
+viewsEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+const syncViews = () => { $("view-iso").setAttribute("aria-pressed", String(st.view === "iso")); $("view-bottom").setAttribute("aria-pressed", String(st.view === "bottom")); $("view-xray").setAttribute("aria-pressed", String(st.xray)); };
+$("view-iso").addEventListener("click", () => { st.view = "iso"; syncViews(); });
+$("view-bottom").addEventListener("click", () => { st.view = "bottom"; syncViews(); });
+$("view-xray").addEventListener("click", () => { st.xray = !st.xray; syncViews(); });
+// 좌우로 끌기: 가로 이동이 세로보다 클 때만 동작을 진행 (세로는 페이지 스크롤로 둠)
+let drag = null;
+stageEl.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, t0: st.target, active: false, id: e.pointerId }; });
+stageEl.addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.active) {
+    if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+    drag.active = true; try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
+    stageEl.classList.add("dragging"); stopPlay(); hintEl.classList.add("gone");
+  }
+  setTarget(drag.t0 + dx / (stageEl.clientWidth * 0.85));
+});
+const endDrag = () => { drag = null; stageEl.classList.remove("dragging"); };
+stageEl.addEventListener("pointerup", endDrag); stageEl.addEventListener("pointercancel", endDrag); stageEl.addEventListener("lostpointercapture", endDrag);
+$("scrub").addEventListener("input", (e) => { stopPlay(); hintEl.classList.add("gone"); setTarget(+e.target.value / 1000); });
+
+// 재생 버튼
+let lastT = 0;
+function stopPlay() { st.playing = false; const b = $("play"); b.textContent = "▶ 재생"; b.setAttribute("aria-pressed", "false"); }
+$("play").addEventListener("click", () => {
+  if (st.playing) { stopPlay(); return; }
+  if (st.target >= 0.999) setTarget(0, true);
+  st.playing = true; lastT = 0; $("play").textContent = "❚❚ 멈춤"; $("play").setAttribute("aria-pressed", "true"); hintEl.classList.add("gone");
+});
+
+function render() {
+  if (!renderer) return;
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  if (st.size !== w + "x" + h) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); st.size = w + "x" + h; }
+  const W = st.world, p = st.p, sA = seg(p, 1), sL = seg(p, 4);
+  W.upd.forEach((f) => f(p));
+  const lift = 70 * sL;
+  W.G.position.z = lerp(W.Hg + 110, W.Hg, sA) + lift;
+  W.O.position.z = W.objZ + lift * (seg(p, 3) >= 0.999 ? 1 : 0);
+  scene.updateMatrixWorld(true);
+  W.fingers.forEach((f) => f.springs());
+  const narrow = w / h < 1;
+  const ang = (-38 + 34 * p) * deg, el = 20 * deg, R = narrow ? 700 : 560;
+  const ty = W.G.position.z - 45;
+  if (st.view === "bottom") { // 바닥 아래에서 위로: 화면 위쪽 = 설계 +y(뒤), 오른쪽 = +x
+    cam.up.set(0, 0, -1); cam.position.set(0, ty - R * 0.95, 0.001); cam.lookAt(0, ty, 0);
+  } else {
+    cam.up.set(0, 1, 0); cam.position.set(Math.sin(ang) * Math.cos(el) * R, ty + Math.sin(el) * R, Math.cos(ang) * Math.cos(el) * R); cam.lookAt(0, ty, 0);
+  }
+  for (const m of [MAT.palm, MAT.housing, MAT.cover]) { if (m.transparent !== st.xray) { m.transparent = st.xray; m.opacity = st.xray ? 0.2 : 1; m.depthWrite = !st.xray; m.needsUpdate = true; } }
+  renderer.render(scene, cam);
+}
+function updateUI() {
+  const p = st.p, k = PHASES.findIndex(([a, b]) => p < b || b === 1), idx = k < 0 ? 4 : k;
+  $("steps").querySelectorAll("li").forEach((li, i) => li.classList.toggle("on", i === idx));
+  $("ticks").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", i === idx));
+  stageEl.querySelector(".ph").textContent = `0${idx + 1} ${names()[idx]}`;
+  stageEl.querySelector(".pct").textContent = Math.round(p * 100) + "%";
+}
+function frame(t) {
+  if (st.playing) {
+    const dt = lastT ? (t - lastT) / 1000 : 0; lastT = t;
+    setTarget(st.target + dt / 9);
+    if (st.target >= 1) stopPlay();
+  }
+  const np = reduce ? st.target : st.p + (st.target - st.p) * 0.22;
+  st.p = Math.abs(np - st.target) < 0.0005 ? st.target : np;
+  const sig = st.p.toFixed(4) + st.d.build + st.scen + st.view + st.xray + stageEl.clientWidth + "x" + stageEl.clientHeight;
+  if (sig !== st.sig || st.warm < 30) { render(); updateUI(); st.sig = sig; st.warm = (st.warm || 0) + 1; }
+  requestAnimationFrame(frame);
+}
+canvas.addEventListener("webglcontextrestored", () => { st.warm = 0; st.sig = ""; st.size = ""; });
+const fromHash = () => { const m = /^#([a-z])(?:-v(\d+))?$/.exec(location.hash || ""); const ds = m && DESIGNS.find((x) => x.anchor === m[1]); return ds ? [ds.id, m[2] ? +m[2] : null] : ["A", null]; };
+selectDesign(...fromHash(), false);
+window.addEventListener("hashchange", () => { const [id, v] = fromHash(); if (id !== st.ds.id || (v && v !== st.d.v)) selectDesign(id, v, false); });
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
