@@ -1,0 +1,33 @@
+{
+  "assume": {
+    "horn_r_mm": 8.0,
+    "strands": 2,
+    "mu": 0.3,
+    "bend_deg": 90,
+    "friction_ratio": 1.6
+  },
+  "servo_hard": {
+    "string_T_N": 27.5,
+    "pull_mm": 17.1,
+    "torque_Nm": 0.7,
+    "torque_kgfcm": 7.2,
+    "horn_rotation_deg": 122.6
+  },
+  "servo_soft": {
+    "string_T_N": 38.8,
+    "pull_mm": 22.2,
+    "torque_Nm": 1.0,
+    "torque_kgfcm": 10.1,
+    "horn_rotation_deg": 159.2
+  },
+  "opening_hard_y_mm": 103.0,
+  "opening_soft_x_mm": 262.0,
+  "pinch_target_N": 8.0,
+  "vertical_compliance_mm": 11.6,
+  "max_payload_g": 217.0,
+  "max_payload_assume": {
+    "mu": 0.4,
+    "safety_factor": 3,
+    "faces": 2
+  }
+}

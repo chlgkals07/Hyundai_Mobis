@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- 본선 지원서 1-1 첨부 그림 (구상한 그리퍼). 간이 그리퍼(골판지 영상 과제)와 별개.
+     렌더: node scripts/application-render.mjs → render/*.png 를 만든 뒤 이 페이지를 docs/application/그리퍼-구조.png 로 캡처
+     수치: calc/out/B5N.json · calc/out/application.json (서보 수치는 가정) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #1d1f23; }
+  #fig { position: relative; width: 2400px; height: 1380px; background: #fff; overflow: hidden; }
+  h1 { position: absolute; left: 60px; top: 34px; margin: 0; font-size: 46px; letter-spacing: -0.5px; }
+  .lead { position: absolute; left: 60px; top: 104px; font-size: 24px; color: #555; }
+  .shot { position: absolute; border-radius: 14px; overflow: hidden; background: #f2f3f5; }
+  .shot img { display: block; width: 100%; }
+  .cap { position: absolute; font-size: 22px; font-weight: 700; }
+  .cap small { display: block; font-size: 18px; font-weight: 400; color: #666; margin-top: 4px; }
+  .tag { position: absolute; font-size: 19px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,.9); }
+  .nums { position: absolute; left: 1928px; top: 590px; width: 412px; height: 382px; border-radius: 14px; background: #1f2329; color: #fff; padding: 26px 30px; box-sizing: border-box; }
+  .nums h3 { margin: 0 0 14px; font-size: 22px; color: #9fb3c8; font-weight: 700; }
+  .nums div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #3a4049; font-size: 19px; color: #c9d1da; }
+  .nums div:last-child { border-bottom: 0; }
+  .nums b { font-size: 24px; color: #fff; }
+  .feats { position: absolute; left: 60px; top: 1064px; width: 2280px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .card { border: 2px solid #e3e5e9; border-radius: 16px; padding: 24px 26px; background: #fafbfc; height: 262px; box-sizing: border-box; }
+  .card .no { display: inline-block; width: 40px; height: 40px; border-radius: 50%; background: #2f72b5; color: #fff; font-weight: 700; font-size: 22px; text-align: center; line-height: 40px; margin-right: 10px; }
+  .card .no.o { background: #e58a2b; }
+  .card h2 { display: inline; font-size: 27px; vertical-align: middle; }
+  .card p { font-size: 21.5px; line-height: 1.55; color: #3a3d42; margin: 16px 0 0; }
+  .card p b { color: #1d1f23; }
+  .foot { position: absolute; right: 60px; bottom: 16px; font-size: 16px; color: #999; }
+</style>
+</head>
+<body>
+<div id="fig">
+  <h1>그리퍼 구상안: 직교 2축 6지 하이브리드 그리퍼</h1>
+  <div class="lead">손바닥 하나에 앞·뒤 평행 링크 집게 2개(y축) + 좌·우 Fin Ray 유연 손가락 4개(x축). 서보 2개가 실(텐던)로 한 축씩 닫는다.</div>
+
+  <div class="shot" style="left:40px; top:150px; width:1360px;"><img src="render/hero.png"></div>
+
+  <div class="shot" style="left:1450px; top:150px; width:440px;"><img src="render/bottom.png"></div>
+  <div class="tag" style="left:1462px; top:162px; color:#2f72b5;">집게 ×2 (y축)</div>
+  <div class="tag" style="left:1740px; top:440px; color:#c96f12;">Fin Ray ×4 (x축)</div>
+  <div class="cap" style="left:1452px; top:500px;">① 아래에서 본 손가락 6개<small>두 축이 직교 → 서로 부딪히지 않음</small></div>
+
+  <div class="shot" style="left:1920px; top:150px; width:440px;"><img src="render/hard.png"></div>
+  <div class="cap" style="left:1922px; top:500px;">② 집게 모드: 건전지<small>강체·가는 물체를 손끝으로 평행 집기</small></div>
+
+  <div class="shot" style="left:1450px; top:590px; width:440px;"><img src="render/soft.png"></div>
+  <div class="cap" style="left:1452px; top:940px;">③ 감싸기 모드: 달걀<small>깨지기 쉬운 물체를 Fin Ray 로 감싸기</small></div>
+
+  <div class="nums">
+    <h3>주요 목표값</h3>
+    <div>최대 개구 (x · y)<b>262 · 103 mm</b></div>
+    <div>집게 힘 (목표)<b>8 N</b></div>
+    <div>집게 최대 파지 무게<b>≈ 217 g</b></div>
+    <div>Fin Ray 힘 상한<b>5 N</b></div>
+    <div>높이 오차 흡수<b>12 mm</b></div>
+    <div>필요 서보 토크<b>7.2 · 10.1 kgf·cm</b></div>
+  </div>
+
+  <div class="feats">
+    <div class="card"><span class="no">1</span><h2>직교 2축 역할 분담</h2>
+      <p>앞·뒤 <b>평행 집게</b>는 건전지·케이블 같은 강체를 정확히 집고, 좌·우 <b>Fin Ray</b>는 스펀지·과자처럼 무르거나 깨지는 물체를 감싼다. 두 축이 직교라 서로 간섭 없이 <b>한 축만, 또는 둘을 함께</b> 쓴다.</p></div>
+    <div class="card"><span class="no">2</span><h2>서보 2개로 손가락 6개</h2>
+      <p>집게는 <b>실 1가닥 루프</b>, Fin Ray는 <b>균형막대</b>로 당겨 앞·뒤와 좌·우가 저절로 힘을 나눈다. 물체가 가운데서 벗어나도 한쪽이 밀어내지 않고, 모터 수가 적어 가볍고 제어가 단순하다.</p></div>
+    <div class="card"><span class="no o">3</span><h2>늘 수직인 손끝 + 접히는 손톱</h2>
+      <p>평행사변형 링크라 손끝판이 <b>항상 수직</b>으로 다가가 바닥에 놓인 얇은 물체도 끝으로 떠서 집는다. 손톱이 접혀 팔 높이 오차를 <b>12 mm까지</b> 흡수해 바닥과 부딪혀도 그대로 쥔다.</p></div>
+    <div class="card"><span class="no o">4</span><h2>계산·시뮬로 검증한 배치</h2>
+      <p>같은 배치를 간이 그리퍼로 설계하며 <b>SymPy 기하·힘 조건 전부 통과</b>, 3D 시뮬에서 <b>물체 5종 파지·부품 간섭 0건</b>을 확인했다. 본선에서는 재료와 구동만 바꾸고 검증된 형상을 그대로 키운다.</p></div>
+  </div>
+  <div class="foot">수치: SymPy 계산 (calc/out/B5N.json · application.json). 파지 무게는 μ 0.4·안전계수 3, 서보 토크는 혼 반지름 8 mm·피복 마찰 1.6배 가정</div>
+</div>
+<script>
+Promise.all([...document.images].map((i) => i.complete ? 1 : new Promise((r) => { i.onload = i.onerror = r; })))
+  .then(() => { document.body.dataset.ready = "1"; });
+</script>
+</body>
+</html>
